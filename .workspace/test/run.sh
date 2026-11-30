@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs every smoke test under test/smoke/ with plain Lua (no busted/luarocks
+# Runs every smoke test under .workspace/test/smoke/ with plain Lua (no busted/luarocks
 # dependency) and exits non-zero if any of them failed.
 set -uo pipefail
 

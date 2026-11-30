@@ -175,7 +175,7 @@ Config.hud = {
     -- Minimap layout. When enabled, kora_hud positions the minimap, its mask
     -- and its border/blur frame from one calculation and, for the 'square'
     -- shape, swaps the radar mask for its own streamed texture
-    -- (stream/kora_hud_squaremap.ytd, built by tools/gen_minimap_ytd.py), so the
+    -- (stream/kora_hud_squaremap.ytd, built by .workspace/tools/gen_minimap_ytd.py), so the
     -- rotating map tiles are clipped to a square instead of spilling out of the
     -- border. This is the same technique the widely used qb-hud/ps-hud square
     -- map relies on, with the same rect values (below).

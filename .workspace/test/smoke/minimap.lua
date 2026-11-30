@@ -1,6 +1,6 @@
 local scriptDir = debug.getinfo(1, 'S').source:match('@?(.*/)') or './'
 local testDir = scriptDir .. '../'
-local repoRoot = testDir .. '../'
+local repoRoot = testDir .. '../../'
 package.path = testDir .. '?.lua;' .. package.path
 
 local harness = require('harness')
@@ -616,9 +616,9 @@ harness.test('the square mask ships as a streamed .ytd; the runtime PNG path is 
     local head = ytd:read(4)
     ytd:close()
     harness.assertEqual(head, 'RSC7', 'a resource-container texture dictionary')
-    harness.assertTrue(assert(io.open(repoRoot .. 'tools/gen_minimap_ytd.py', 'r')) ~= nil, 'its generator is in the repo')
+    harness.assertTrue(assert(io.open(repoRoot .. '.workspace/tools/gen_minimap_ytd.py', 'r')) ~= nil, 'its generator is in the repo')
     harness.assertEqual(io.open(repoRoot .. 'assets/square_minimap_mask.png', 'r'), nil, 'runtime PNG removed')
-    harness.assertEqual(io.open(repoRoot .. 'tools/gen_minimap_mask.py', 'r'), nil, 'PNG generator removed')
+    harness.assertEqual(io.open(repoRoot .. '.workspace/tools/gen_minimap_mask.py', 'r'), nil, 'PNG generator removed')
     for _, path in ipairs({ 'client/minimap.lua', 'client/hud.lua', 'config.lua', 'fxmanifest.lua' }) do
         local f = assert(io.open(repoRoot .. path, 'r'))
         local text = f:read('a')

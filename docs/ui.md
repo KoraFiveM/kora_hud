@@ -51,4 +51,4 @@ Shows talking state from `NetworkIsPlayerTalking`, which works with any Mumble-b
 
 ## Assets
 
-Seatbelt sounds are in `web/build/sounds` (sources in `web/public/sounds`). The square minimap mask is `stream/kora_hud_squaremap.ytd`, built by `tools/gen_minimap_ytd.py`.
+Seatbelt sounds are in `web/build/sounds` (sources in `web/public/sounds`). The square minimap mask is `stream/kora_hud_squaremap.ytd`, built by `.workspace/tools/gen_minimap_ytd.py`.

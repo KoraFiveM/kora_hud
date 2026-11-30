@@ -1,6 +1,6 @@
 local scriptDir = debug.getinfo(1, "S").source:match("@?(.*/)") or "./"
 local testDir = scriptDir .. "../"
-local repoRoot = testDir .. "../"
+local repoRoot = testDir .. "../../"
 package.path = testDir .. "?.lua;" .. package.path
 
 local harness = require("harness")
@@ -9,7 +9,7 @@ local mocks = require("mocks")
 local net = mocks.install()
 
 -- RegisterCommand/RegisterKeyMapping are specific to the stub bridge, so
--- mocked here rather than in test/mocks.lua. `commands` captures every
+-- mocked here rather than in .workspace/test/mocks.lua. `commands` captures every
 -- registered handler by name so tests can invoke them directly, the same way
 -- kora_lib's own smoke tests capture NUI callbacks/net handlers.
 local commands = {}
