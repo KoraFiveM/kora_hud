@@ -27,23 +27,23 @@
       "fxmanifest.lua"
     ],
     "test": [
-      "test/harness.lua",
-      "test/mocks.lua",
-      "test/smoke/bridge.lua",
-      "test/smoke/compat.lua",
-      "test/smoke/kora_core_bridge.lua",
-      "test/smoke/minimap.lua",
-      "test/smoke/nui.lua",
-      "test/smoke/seatbelt_sound.lua",
-      "test/smoke/stress.lua",
-      "test/smoke/vehicle.lua",
-      "test/smoke/voice.lua"
+      ".workspace/test/harness.lua",
+      ".workspace/test/mocks.lua",
+      ".workspace/test/smoke/bridge.lua",
+      ".workspace/test/smoke/compat.lua",
+      ".workspace/test/smoke/kora_core_bridge.lua",
+      ".workspace/test/smoke/minimap.lua",
+      ".workspace/test/smoke/nui.lua",
+      ".workspace/test/smoke/seatbelt_sound.lua",
+      ".workspace/test/smoke/stress.lua",
+      ".workspace/test/smoke/vehicle.lua",
+      ".workspace/test/smoke/voice.lua"
     ]
   },
   "exclude": [
     ".git/*",
     ".github/*",
-    ".standards/*",
+    ".workspace/standards/*",
     "node_modules/*",
     "**/node_modules/*",
     "vendor/*",

@@ -18,7 +18,7 @@ placed where the stock mask's visible area sits, so the stock-relative
 minimap_mask component rects in client/minimap.lua line up with it.
 
 Deterministic: running it again yields a byte-identical file.
-Usage: python3 tools/gen_minimap_ytd.py [output.ytd]
+Usage: python3 .workspace/tools/gen_minimap_ytd.py [output.ytd]
 """
 import os
 import struct
@@ -112,7 +112,7 @@ def build(pixels=None):
 
 if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'stream', 'kora_hud_squaremap.ytd')
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'stream', 'kora_hud_squaremap.ytd')
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, 'wb') as f:
         f.write(build()[0])

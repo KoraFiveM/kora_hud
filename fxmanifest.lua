@@ -45,7 +45,7 @@ client_scripts {
 }
 
 -- stream/kora_hud_squaremap.ytd (the square radar mask, built by
--- tools/gen_minimap_ytd.py) needs no files entry: FiveM streams everything in
+-- .workspace/tools/gen_minimap_ytd.py) needs no files entry: FiveM streams everything in
 -- stream/ automatically and the dictionary name is the file name.
 
 -- web/build is committed (see kora_lib's AGENTS.md "UI (web/) layout" -- same
