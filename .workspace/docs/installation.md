@@ -95,4 +95,4 @@ Used at runtime but not declared in the manifest (all optional, calls are guarde
 
 ## Optional FFT hooks
 
-`fft_hooks.lua` is inert unless the convar `fft_kora_hooks` is `true`. See [Events](./events.md#fft-test-hooks).
+`client/fft_hooks.lua` is inert unless the convar `fft_kora_hooks` is `true`. See [Events](./events.md#fft-test-hooks).

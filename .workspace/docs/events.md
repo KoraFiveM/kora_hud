@@ -53,4 +53,4 @@ Messages sent to the page (`SendNUIMessage` actions) include `kora_hud:config`, 
 
 ## FFT test hooks
 
-`fft_hooks.lua` does nothing unless the convar `fft_kora_hooks` is `true`. When enabled it wraps `SendNUIMessage` to keep a bounded log (300 entries) of what was sent to the page and exports `fftVersion` and `fftAction`. `fftAction` only works when invoked by the resource named `fft` and a `fftSession` state bag is set; the supported actions are `state` and `log`. These are development hooks, not a public API.
+`client/fft_hooks.lua` does nothing unless the convar `fft_kora_hooks` is `true`. When enabled it wraps `SendNUIMessage` to keep a bounded log (300 entries) of what was sent to the page and exports `fftVersion` and `fftAction`. `fftAction` only works when invoked by the resource named `fft` and a `fftSession` state bag is set; the supported actions are `state` and `log`. These are development hooks, not a public API.

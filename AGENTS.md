@@ -1,6 +1,6 @@
 # kora_hud agent guide
 
-`kora_hud` is the Kora player HUD: a client-only resource that renders gauges, money, job/gang, status effects, a vehicle panel and a managed minimap in its own NUI page, with a per-player layout editor (`/ui`). Layout: `fxmanifest.lua`, `config.lua`, `shared/bridge.lua` (adapter contract), `client/` (`hud.lua` orchestrator and only NUI sender, `uiregistry.lua`, `minimap.lua`, `vehicle.lua`, `voice.lua`, `stress.lua`, `seatbelt_sound.lua`, `compat.lua`, `bridge/kora_core.lua`, `bridge/stub.lua`), `fft_hooks.lua` (optional test hooks), `web/` (React NUI source; `web/build` is committed), `stream/` (square minimap mask), `.workspace/tools/`, `.workspace/test/smoke/` (offline Lua regression) and `.workspace/qa/` (kora_qa feature files). There is no server script and no database use.
+`kora_hud` is the Kora player HUD: a client-only resource that renders gauges, money, job/gang, status effects, a vehicle panel and a managed minimap in its own NUI page, with a per-player layout editor (`/ui`). Layout: `fxmanifest.lua`, `config.lua`, `shared/bridge.lua` (adapter contract), `client/` (`hud.lua` orchestrator and only NUI sender, `uiregistry.lua`, `minimap.lua`, `vehicle.lua`, `voice.lua`, `stress.lua`, `seatbelt_sound.lua`, `compat.lua`, `bridge/kora_core.lua`, `bridge/stub.lua`), `client/fft_hooks.lua` (optional test hooks), `web/` (React NUI source; `web/build` is committed), `stream/` (square minimap mask), `.workspace/tools/`, `.workspace/test/smoke/` (offline Lua regression) and `.workspace/qa/` (kora_qa feature files). There is no server script and no database use.
 
 ## Documentation
 
@@ -19,3 +19,5 @@ the same Kora standards and self-contained local Lua checks. Preserve the domain
 constraints above and in module guides; record policy conflicts explicitly.
 
 Copyright © 2026 Kora Framework (new contribution guidance).
+
+Release notes live in `.workspace/patchnotes.md` and `.workspace/CHANGELOG.md`. The version check is `server/kora_versioncheck.lua`; optional FFT hooks are `client/fft_hooks.lua` and `server/fft_hooks_server.lua`.
