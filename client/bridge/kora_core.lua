@@ -24,7 +24,7 @@ local CINEMATIC_MODE_STATE = 'kora_multichar:mode'
 
 -- kora_multichar publishes a MODE STRING while a cinematic session is open and a
 -- falsy value once cleanup has finished (`false` on a current kora_multichar, nil
--- on a server that never ran one -- see kora_multichar/server.lua's writeMode for
+-- on a server that never ran one -- see kora_multichar/server/server.lua's writeMode for
 -- why the clear cannot be a nil deletion). Gate on truthiness so both spellings
 -- of "no cinematic mode" release the HUD.
 local function inCinematicMode()
@@ -152,7 +152,7 @@ end
 -- registering here would permanently subscribe to `player:-1`, a bag nothing
 -- ever writes. Every login, cinematic-mode and cash change would then be
 -- invisible to this adapter: `loggedIn` stays false for the whole session and
--- the HUD never appears at all. kora_multichar/client.lua defers its own
+-- the HUD never appears at all. kora_multichar/client/client.lua defers its own
 -- `kora_core:loggedIn` handler for exactly this reason.
 --
 -- Waiting on the server id itself as well as the session flag: Kora.cache

@@ -199,7 +199,7 @@ end)
 -- to the bag name it is given at registration time, so registering at chunk
 -- load subscribes to 'player:-1' forever: no login, cinematic-mode or cash
 -- change ever reaches the bridge and the HUD stays hidden for the entire
--- session. kora_multichar/client.lua defers its own login handler for this reason.
+-- session. kora_multichar/client/client.lua defers its own login handler for this reason.
 harness.test('state bag handlers are not registered against the pre-session -1 server id', function()
     local bridge = loadBridge(true, { money = {}, metadata = {} }, nil, false)
     harness.assertEqual(#bridge.handlers, 0, 'nothing may be registered before the session is live')

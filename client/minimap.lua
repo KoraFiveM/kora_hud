@@ -425,7 +425,7 @@ local function applyWanted(want)
 end
 
 -- A failed apply keeps the stock minimap and is retried a few times (the stream
--- may simply not have been ready), then left alone until a resource starts.
+-- may not have been ready), then left alone until a resource starts.
 local function markFailed(cfg, problem)
     warn(problem)
     failed = true

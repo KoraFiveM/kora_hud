@@ -41,7 +41,7 @@ client_scripts {
     'client/uiregistry.lua',
     'client/hud.lua',
     -- Optional FFT hooks: returns immediately unless fft_kora_hooks is true.
-    'fft_hooks.lua'
+    'client/fft_hooks.lua'
 }
 
 -- stream/kora_hud_squaremap.ytd (the square radar mask, built by
@@ -63,6 +63,6 @@ files {
 }
 
 -- kora_qa: Gherkin test scenarios (converted legacy tests), see [kora]/kora_qa/README.md
-qa_feature 'tests/*.feature'
+qa_feature '.workspace/qa/*.feature'
 
-server_script 'kora_versioncheck.lua'
+server_script 'server/kora_versioncheck.lua'

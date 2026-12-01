@@ -34,15 +34,15 @@ The player HUD for the Kora framework: gauges, cash and bank, job and gang, voic
 
 ## Configuration
 
-Settings live in `config.lua` (`Config.hud`, `Config.voice`, ...). See [docs/configuration.md](docs/configuration.md).
+Settings live in `config.lua` (`Config.hud`, `Config.voice`, ...). See [docs/configuration.md](.workspace/docs/configuration.md).
 
 `/cash` and `/bank` show the balances.
 
-Full documentation: [docs/](docs/index.md).
+Full documentation: [.workspace/docs/](.workspace/docs/index.md).
 
 ## Compatibility
 
-Display-only handlers for the stock `qb-hud` `hud:client:*` events keep legacy scripts working; `kora_hud` `provide`s `qb-hud`. See [docs/api/compat.md](docs/api/compat.md).
+Display-only handlers for the stock `qb-hud` `hud:client:*` events keep legacy scripts working; `kora_hud` `provide`s `qb-hud`. See [docs/api/compat.md](.workspace/docs/api/compat.md).
 
 ## Licence
 
