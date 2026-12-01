@@ -106,7 +106,7 @@ function M.install()
 
     -- Every smoke test drives success/failure paths synchronously (the mock
     -- network resolves/rejects before a real timeout would ever matter), so
-    -- SetTimeout callbacks are simply never fired.
+    -- SetTimeout callbacks are never fired.
     function _G.SetTimeout(_, _) end
 
     function _G.GetInvokingResource()

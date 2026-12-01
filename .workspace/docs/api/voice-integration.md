@@ -54,7 +54,7 @@ kora_hud's mic indicator shows the "Normal" range label; `kora_hud:vitals.voiceM
 
 ## Limits and related APIs
 
-`Config.voice.enabled = false` removes the mic element's sampling entirely, independent of whether `elements.mic` is set. A voice resource that errors or returns a malformed table simply loses the range label for that sample — never an exception the HUD has to handle.
+`Config.voice.enabled = false` removes the mic element's sampling entirely, independent of whether `elements.mic` is set. A voice resource that errors or returns a malformed table loses the range label for that sample — never an exception the HUD has to handle.
 
 ## Related guides
 

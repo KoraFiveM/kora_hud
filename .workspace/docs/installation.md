@@ -61,7 +61,7 @@ dependency 'kora_fuel'
 ## If the HUD never appears
 
 - Check the bridge: with `Config.bridge.adapter = "kora_core"`, the HUD stays hidden until `LocalPlayer.state['kora_core:loggedIn']` is `true` and no `kora_multichar` cinematic mode state bag is set (character select / spawn carousel / scene-studio preview all count as "cinematic"). It also waits for `exports.kora_core:getPlayerData()` to return non-nil — a kora_core still mid-boot nudges a resync and retries (bounded, see client/bridge/kora_core.lua).
-- If using the stub bridge instead (`Config.bridge.adapter` changed away from `"kora_core"` AND `fxmanifest.lua`'s client_scripts changed to load `client/bridge/stub.lua`), the HUD has no login concept at all and is always visible — `HudBridge.isLoggedIn`/`onLoginChange` are simply absent from the stub, and `client/hud.lua` treats that as "always shown".
+- If using the stub bridge instead (`Config.bridge.adapter` changed away from `"kora_core"` AND `fxmanifest.lua`'s client_scripts changed to load `client/bridge/stub.lua`), the HUD has no login concept at all and is always visible — `HudBridge.isLoggedIn`/`onLoginChange` are absent from the stub, and `client/hud.lua` treats that as "always shown".
 - Another resource may be holding the HUD forced-hidden via `exports.kora_hud:hide()` (for example a clothing menu) and never calling `:show()` again — check `exports.kora_hud:isVisible()`.
 - If only the minimap is wrong, see `Config.hud.minimap` / `Config.hud.minimapLayout` below before touching anything else; kora_hud repositions and re-masks the stock radar components and can fight another resource doing the same thing.
 
