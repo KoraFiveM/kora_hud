@@ -2,11 +2,9 @@
 -- state, which reflects whichever voice resource sits on top of it --
 -- pma-voice, saltychat, and mumble-voip all use the same underlying Mumble
 -- backend, so this works without any pma-voice-specific integration at all.
---
 -- Proximity presentation comes from the configured voice resource's
 -- getTalkingMode export. It is optional and pcall-guarded: swapping voice
 -- resources can remove the range display, but can never take down the mic.
---
 -- This module owns NO thread. Mic state is the one HUD input with no change
 -- notification of its own, so it genuinely has to be sampled -- but the HUD
 -- already runs a single scheduler thread (client/hud.lua) for exactly this
@@ -24,7 +22,9 @@ local modeListeners = {}
 local active = false
 
 local function setTalking(value)
-    if value == talking then return end
+    if value == talking then
+        return
+    end
     talking = value
 
     for _, handler in ipairs(listeners) do
@@ -36,11 +36,15 @@ local function setTalking(value)
 end
 
 local function normaliseMode(value)
-    if type(value) ~= 'table' then return nil end
+    if type(value) ~= 'table' then
+        return nil
+    end
 
     local index = math.floor(tonumber(value.index) or 0)
     local range = tonumber(value.range)
-    if index < 1 or range == nil or range < 0 then return nil end
+    if index < 1 or range == nil or range < 0 then
+        return nil
+    end
 
     return {
         index = index,
@@ -51,19 +55,27 @@ local function normaliseMode(value)
 end
 
 local function sameMode(a, b)
-    if a == nil or b == nil then return a == b end
+    if a == nil or b == nil then
+        return a == b
+    end
     return a.index == b.index and a.name == b.name and a.label == b.label and a.range == b.range
 end
 
 local function setMode(value)
     local nextMode = normaliseMode(value)
-    if sameMode(mode, nextMode) then return end
+    if sameMode(mode, nextMode) then
+        return
+    end
     mode = nextMode
 
     for _, handler in ipairs(modeListeners) do
         local ok, err = pcall(handler, mode)
         if not ok then
-            Kora.logging.error('voice.on_mode_change_failed', 'Voice onModeChange handler errored', { error = tostring(err) })
+            Kora.logging.error(
+                'voice.on_mode_change_failed',
+                'Voice onModeChange handler errored',
+                { error = tostring(err) }
+            )
         end
     end
 end
@@ -93,8 +105,12 @@ local playerId
 ---while Voice.isActive() -- a no-op otherwise, so a stray call during
 ---character select can't light up the mic indicator.
 function Voice.sample()
-    if not active then return end
-    if playerId == nil then playerId = PlayerId() end
+    if not active then
+        return
+    end
+    if playerId == nil then
+        playerId = PlayerId()
+    end
 
     local ok, result = pcall(NetworkIsPlayerTalking, playerId)
     setTalking(ok and result or false)
@@ -109,7 +125,9 @@ end
 function Voice.setActive(value)
     active = value == true and Config.voice.enabled == true
 
-    if not active then setTalking(false) end
+    if not active then
+        setTalking(false)
+    end
 end
 
 ---Whether mic sampling is currently enabled. Drives the HUD scheduler's voice

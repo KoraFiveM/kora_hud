@@ -6,7 +6,9 @@ HudCompat = {}
 
 local function clamp(value, min, max)
     value = tonumber(value)
-    if value ~= value or value == nil then return nil end
+    if value ~= value or value == nil then
+        return nil
+    end
     return math.min(max, math.max(min, value))
 end
 
@@ -28,23 +30,31 @@ function HudCompat.attach(hooks)
 end
 
 local function push()
-    if host then host.push() end
+    if host then
+        host.push()
+    end
 end
 
 ---@param hunger any
 ---@param thirst any
 function HudCompat.updateNeeds(hunger, thirst)
-    if not host then return end
+    if not host then
+        return
+    end
     local fields = {}
     fields.hunger = clamp(hunger, 0, 100)
     fields.thirst = clamp(thirst, 0, 100)
-    if fields.hunger or fields.thirst then host.overlay(fields) end
+    if fields.hunger or fields.thirst then
+        host.overlay(fields)
+    end
 end
 
 ---@param stress any
 function HudCompat.updateStress(stress)
     local value = clamp(stress, 0, 100)
-    if host and value then host.overlay({ stress = value }) end
+    if host and value then
+        host.overlay({ stress = value })
+    end
 end
 
 ---@param level any
@@ -72,10 +82,14 @@ local ACCOUNT_LABELS = { cash = 'Cash', bank = 'Bank' }
 ---@param account any
 ---@return number|nil amount
 function HudCompat.showAccount(account)
-    if not host or ACCOUNT_LABELS[account] == nil then return nil end
+    if not host or ACCOUNT_LABELS[account] == nil then
+        return nil
+    end
     local amount = tonumber((host.snapshot() or {})[account]) or 0
     amount = math.floor(amount + 0.5)
-    if HudCompat.notify then HudCompat.notify(ACCOUNT_LABELS[account], amount) end
+    if HudCompat.notify then
+        HudCompat.notify(ACCOUNT_LABELS[account], amount)
+    end
     return amount
 end
 
@@ -83,14 +97,26 @@ RegisterNetEvent('hud:client:UpdateNeeds', HudCompat.updateNeeds)
 RegisterNetEvent('hud:client:UpdateStress', HudCompat.updateStress)
 RegisterNetEvent('hud:client:UpdateNitrous', HudCompat.updateNitrous)
 RegisterNetEvent('hud:client:UpdateHarness', HudCompat.updateHarness)
-RegisterNetEvent('hud:client:ToggleHealth', function() HudCompat.toggle('dynamicHealth') end)
-RegisterNetEvent('hud:client:ToggleAirHud', function() HudCompat.toggle('altitude') end)
-RegisterNetEvent('hud:client:ToggleShowSeatbelt', function() HudCompat.toggle('showSeatbelt') end)
-RegisterNetEvent('seatbelt:client:ToggleCruise', function() HudCompat.toggle('cruise') end)
-RegisterNetEvent('hud:client:ShowAccounts', function(account) HudCompat.showAccount(account) end)
+RegisterNetEvent('hud:client:ToggleHealth', function()
+    HudCompat.toggle('dynamicHealth')
+end)
+RegisterNetEvent('hud:client:ToggleAirHud', function()
+    HudCompat.toggle('altitude')
+end)
+RegisterNetEvent('hud:client:ToggleShowSeatbelt', function()
+    HudCompat.toggle('showSeatbelt')
+end)
+RegisterNetEvent('seatbelt:client:ToggleCruise', function()
+    HudCompat.toggle('cruise')
+end)
+RegisterNetEvent('hud:client:ShowAccounts', function(account)
+    HudCompat.showAccount(account)
+end)
 
 RegisterNetEvent('hud:client:LoadMap', function()
-    if host and host.applyMinimap then host.applyMinimap() end
+    if host and host.applyMinimap then
+        host.applyMinimap()
+    end
 end)
 
 -- Balance notices go through kora_lib's notify (same as the rest of the HUD),
@@ -102,5 +128,7 @@ HudCompat.notify = function(label, amount)
 end
 
 for account in pairs(ACCOUNT_LABELS) do
-    RegisterCommand(account, function() HudCompat.showAccount(account) end, false)
+    RegisterCommand(account, function()
+        HudCompat.showAccount(account)
+    end, false)
 end

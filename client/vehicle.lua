@@ -3,7 +3,6 @@
 -- natives directly. Crucially, it never owns a polling thread: client/hud.lua
 -- is the single vehicle-only scheduler and calls getSnapshot only while
 -- Kora.cache.vehicle() says the local player is in a vehicle.
---
 -- Seatbelt is deliberately not read here. Stock FiveM has no seatbelt native;
 -- it remains bridge state and is refreshed by that same HUD vehicle tick.
 Vehicle = Vehicle or {}
@@ -20,12 +19,18 @@ function Vehicle.getSnapshot(vehicle)
     -- The kora_lib cache is the single source of vehicle lifecycle truth. This
     -- avoids a second IsPedInAnyVehicle loop in kora_hud and guarantees no vehicle
     -- native is touched while the player is on foot.
-    if vehicle == nil then vehicle = Kora.cache.vehicle() end
-    if not vehicle then return nil end
+    if vehicle == nil then
+        vehicle = Kora.cache.vehicle()
+    end
+    if not vehicle then
+        return nil
+    end
     -- The cached handle can briefly outlive the entity (e.g. a freshly spawned
     -- networked vehicle settling right after a warp). FiveM's fuel native logs
     -- "No such entity" instead of raising, so pcall below cannot hide it.
-    if type(DoesEntityExist) == 'function' and not DoesEntityExist(vehicle) then return nil end
+    if type(DoesEntityExist) == 'function' and not DoesEntityExist(vehicle) then
+        return nil
+    end
 
     -- GetVehicleFuelLevel and GetIsVehicleEngineRunning are not guaranteed on all
     -- FiveM builds; degrade each optional value instead of losing the entire HUD.
