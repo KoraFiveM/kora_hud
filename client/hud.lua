@@ -5,15 +5,12 @@
 -- kora_hud:update (job/gang/money/needs/status) and kora_hud:vehicle (vehicle
 -- telemetry) -- rather than one NUI message per element, so the NUI side has
 -- a small, fixed wire contract to keep in sync (web/src/lib/types.ts).
---
 -- The three channels are split by CADENCE, not by topic: stamina alone moves
 -- on every 100ms cache tick for the whole length of a sprint, and it has no
 -- business dragging the job label, the gang table and the status list through
 -- msgpack (and through a React re-render of every panel) with it.
---
 -- COST MODEL (this file is the HUD's whole per-frame budget, so it is written
 -- against one). Three rules, in the order they matter:
---
 --  1. NOTHING RUNS PER FRAME, and everything periodic shares ONE thread -- see
 --     the scheduler below. FiveM walks every live coroutine each frame to
 --     decide what to resume, so a sleeping thread is a cost paid every frame
@@ -29,11 +26,9 @@
 --     argument marshalling, not a table lookup. Values are mirrored into
 --     plain locals once and kept current from the change handlers' own
 --     arguments.
---
 -- And the whole thing is gated on visibility: while the HUD is hidden
 -- (character select, a cutscene, a logout) this resource owns no thread and
 -- does no work at all.
---
 -- NOTE: this resource owns its own NUI frame (ui_page in fxmanifest.lua), so
 -- every NUI native below is called RAW rather than through Kora.nui.*. Because
 -- the body of a Kora.* call runs in kora_lib's Lua VM, SendNUIMessage would post
@@ -47,7 +42,9 @@
 local nuiReady = false
 
 local function send(action, data)
-    if nuiReady then SendNUIMessage({ action = action, data = data }) end
+    if nuiReady then
+        SendNUIMessage({ action = action, data = data })
+    end
 end
 
 -- Forward-declared so the kora_hud:ready callback can be registered as the very
@@ -89,7 +86,9 @@ RegisterNUICallback('kora_hud:ready', function(_, cb)
 
     -- nil only if this chunk aborted between here and the assignment below;
     -- the page still gets a 200 rather than a 404 in that case.
-    if not sendInitialState then return end
+    if not sendInitialState then
+        return
+    end
 
     local ok, err = pcall(sendInitialState)
     if not ok then
@@ -121,7 +120,6 @@ local ELEMENTS = Config.hud.elements or {}
 -- KVP key. Client-side on purpose: a HUD layout is a personal preference about
 -- one screen, so it needs neither a database column nor a server round trip,
 -- and nothing here ever leaves the client.
---
 -- The stored value is untrusted input like any other persisted blob -- a player
 -- can edit their own KVP file, and an older version of this resource may have
 -- written a different shape -- so it is validated on read rather than trusted
@@ -156,13 +154,17 @@ end
 ---@return boolean
 local function minimapVehicleOnly()
     local default, mayChange = minimapVehicleOnlySettings()
-    if mayChange and vehicleOnlyChoice ~= nil then return vehicleOnlyChoice end
+    if mayChange and vehicleOnlyChoice ~= nil then
+        return vehicleOnlyChoice
+    end
     return default
 end
 
 local function loadVehicleOnlyChoice()
     local raw = GetResourceKvpString(LAYOUT_KVP)
-    if type(raw) ~= 'string' or raw == '' then return nil end
+    if type(raw) ~= 'string' or raw == '' then
+        return nil
+    end
     local ok, decoded = pcall(json.decode, raw)
     if ok and type(decoded) == 'table' and type(decoded.minimapVehicleOnly) == 'boolean' then
         return decoded.minimapVehicleOnly
@@ -173,8 +175,13 @@ vehicleOnlyChoice = loadVehicleOnlyChoice()
 
 local function emptyLayout()
     return {
-        offsets = {}, scales = {}, justifications = {}, hidden = {}, settings = {},
-        gaugesBottomAnchored = true, minimapVehicleOnly = minimapVehicleOnly(),
+        offsets = {},
+        scales = {},
+        justifications = {},
+        hidden = {},
+        settings = {},
+        gaugesBottomAnchored = true,
+        minimapVehicleOnly = minimapVehicleOnly(),
     }
 end
 
@@ -207,7 +214,9 @@ local GAUGE_SHAPES = { 'circle', 'square', 'hexagon', 'triangle', 'diamond', 'ba
 local function defaultGaugeShape()
     local configured = Config.hud.gaugeShape
     for _, shape in ipairs(GAUGE_SHAPES) do
-        if shape == configured then return shape end
+        if shape == configured then
+            return shape
+        end
     end
     return 'circle'
 end
@@ -221,11 +230,23 @@ do
     end
 
     local gauges = {
-        { 'health', { option('heart', 'Heart'), option('heartPulse', 'Heart pulse'), option('cross', 'Medical cross') } },
-        { 'armour', { option('shield', 'Shield'), option('shieldCheck', 'Shield check'), option('shieldPlus', 'Shield plus') } },
-        { 'stamina', { option('zap', 'Lightning bolt'), option('footprints', 'Footprints'), option('activity', 'Activity') } },
+        {
+            'health',
+            { option('heart', 'Heart'), option('heartPulse', 'Heart pulse'), option('cross', 'Medical cross') },
+        },
+        {
+            'armour',
+            { option('shield', 'Shield'), option('shieldCheck', 'Shield check'), option('shieldPlus', 'Shield plus') },
+        },
+        {
+            'stamina',
+            { option('zap', 'Lightning bolt'), option('footprints', 'Footprints'), option('activity', 'Activity') },
+        },
         { 'hunger', { option('utensils', 'Utensils'), option('sandwich', 'Sandwich'), option('apple', 'Apple') } },
-        { 'thirst', { option('droplets', 'Droplets'), option('droplet', 'Droplet'), option('glassWater', 'Glass of water') } },
+        {
+            'thirst',
+            { option('droplets', 'Droplets'), option('droplet', 'Droplet'), option('glassWater', 'Glass of water') },
+        },
         { 'stress', { option('brain', 'Brain'), option('frown', 'Frown'), option('cloudLightning', 'Thundercloud') } },
     }
     for _, gauge in ipairs(gauges) do
@@ -246,13 +267,17 @@ end
 ---@param section string
 ---@return table|nil
 local function builtinSettingsDef(section)
-    if section ~= 'gauges' then return nil end
+    if section ~= 'gauges' then
+        return nil
+    end
     local options = {}
     for index, shape in ipairs(GAUGE_SHAPES) do
         options[index] = { value = shape, label = shape }
     end
     local settings = { { key = 'shape', type = 'select', options = options, default = defaultGaugeShape() } }
-    for _, setting in ipairs(GAUGE_ICON_SCHEMA.settings) do settings[#settings + 1] = setting end
+    for _, setting in ipairs(GAUGE_ICON_SCHEMA.settings) do
+        settings[#settings + 1] = setting
+    end
     return { settings = settings }
 end
 
@@ -261,7 +286,9 @@ end
 ---@return table|nil def, boolean builtin
 local function settingsDefFor(section)
     local builtin = builtinSettingsDef(section)
-    if builtin then return builtin, true end
+    if builtin then
+        return builtin, true
+    end
     return HudUi and HudUi.get(section) or nil, false
 end
 -- Filled in by the minimap visibility block further down (its locals are
@@ -272,10 +299,16 @@ local minimapHooks = {}
 ---runtime may not have TriggerEvent, and an owner's handler erroring must not
 ---abort the editor callback that triggered it.
 local function emit(name, ...)
-    if type(TriggerEvent) ~= 'function' then return end
+    if type(TriggerEvent) ~= 'function' then
+        return
+    end
     local ok, err = pcall(TriggerEvent, name, ...)
     if not ok then
-        Kora.logging.error('hud.event_handler_failed', 'A HUD event handler failed', { handler = tostring(name), error = tostring(err) })
+        Kora.logging.error(
+            'hud.event_handler_failed',
+            'A HUD event handler failed',
+            { handler = tostring(name), error = tostring(err) }
+        )
     end
 end
 
@@ -287,13 +320,17 @@ local applyToOwners
 ---previews they were sent. `skipApply` is for a caller that applies itself.
 ---@param skipApply boolean|nil
 local function closeLayout(skipApply)
-    if not layoutEditing then return end
+    if not layoutEditing then
+        return
+    end
     layoutEditing = false
     SetNuiFocus(false, false)
     send('kora_hud:layoutMode', false)
     if uiEnabled() then
         emit('kora_hud:ui:editing', false)
-        if not skipApply and applyToOwners then applyToOwners('saved') end
+        if not skipApply and applyToOwners then
+            applyToOwners('saved')
+        end
     end
 end
 
@@ -324,7 +361,9 @@ local LAYOUT_SCALE_MAX = 1.50
 ---@param value any
 ---@return 'left'|'center'|'right'|nil
 local function layoutJustification(value)
-    if value == 'left' or value == 'center' or value == 'right' then return value end
+    if value == 'left' or value == 'center' or value == 'right' then
+        return value
+    end
     return nil
 end
 
@@ -334,12 +373,18 @@ end
 ---@return number|nil
 local function layoutOffset(section, axis, value)
     local number = tonumber(value)
-    if not number or number ~= number then return nil end -- NaN
+    if not number or number ~= number then
+        return nil
+    end -- NaN
     local bounds = LAYOUT_BOUNDS[section]
     local minimum = bounds and bounds[axis == 'x' and 'minX' or 'minY'] or -FALLBACK_LAYOUT_LIMIT
     local maximum = bounds and bounds[axis == 'x' and 'maxX' or 'maxY'] or FALLBACK_LAYOUT_LIMIT
-    if number > maximum then return maximum end
-    if number < minimum then return minimum end
+    if number > maximum then
+        return maximum
+    end
+    if number < minimum then
+        return minimum
+    end
     return number
 end
 
@@ -347,9 +392,15 @@ end
 ---@return number|nil
 local function layoutScale(value)
     local number = tonumber(value)
-    if not number or number ~= number then return nil end -- NaN
-    if number > LAYOUT_SCALE_MAX then return LAYOUT_SCALE_MAX end
-    if number < LAYOUT_SCALE_MIN then return LAYOUT_SCALE_MIN end
+    if not number or number ~= number then
+        return nil
+    end -- NaN
+    if number > LAYOUT_SCALE_MAX then
+        return LAYOUT_SCALE_MAX
+    end
+    if number < LAYOUT_SCALE_MIN then
+        return LAYOUT_SCALE_MIN
+    end
     return number
 end
 
@@ -360,10 +411,14 @@ end
 ---@param value any
 ---@return number|nil
 local function layoutScaleFor(section, value)
-    if LAYOUT_BOUNDS[section] and not (HudUi and HudUi.get(section)) then return layoutScale(value) end
+    if LAYOUT_BOUNDS[section] and not (HudUi and HudUi.get(section)) then
+        return layoutScale(value)
+    end
     if HudUi then
         local def = HudUi.get(section)
-        if def then return HudUi.clampScale(def, value) end
+        if def then
+            return HudUi.clampScale(def, value)
+        end
         return HudUi.clampScale(nil, value)
     end
     return layoutScale(value)
@@ -372,8 +427,12 @@ end
 ---@param section any
 ---@return boolean
 local function validSection(section)
-    if type(section) ~= 'string' or #section > 32 then return false end
-    if HudUi then return HudUi.validId(section) end
+    if type(section) ~= 'string' or #section > 32 then
+        return false
+    end
+    if HudUi then
+        return HudUi.validId(section)
+    end
     return true
 end
 
@@ -381,11 +440,17 @@ end
 ---re-validates the fields it reads.
 ---@return table
 local function readRawLayout()
-    if LAYOUT.movable == false then return {} end
+    if LAYOUT.movable == false then
+        return {}
+    end
     local raw = GetResourceKvpString(LAYOUT_KVP)
-    if type(raw) ~= 'string' or raw == '' then return {} end
+    if type(raw) ~= 'string' or raw == '' then
+        return {}
+    end
     local ok, decoded = pcall(json.decode, raw)
-    if not ok or type(decoded) ~= 'table' then return {} end
+    if not ok or type(decoded) ~= 'table' then
+        return {}
+    end
     return decoded
 end
 
@@ -395,17 +460,23 @@ end
 ---or hand-edited KVP value must cost the player their layout, not their HUD.
 ---@return table
 local function readLayout()
-    if LAYOUT.movable == false then return emptyLayout() end
+    if LAYOUT.movable == false then
+        return emptyLayout()
+    end
 
     local raw = GetResourceKvpString(LAYOUT_KVP)
     if type(raw) ~= 'string' or raw == '' then
         local empty = emptyLayout()
-        if minimapHooks.isHidden then empty.hidden.minimap = minimapHooks.isHidden() or nil end
+        if minimapHooks.isHidden then
+            empty.hidden.minimap = minimapHooks.isHidden() or nil
+        end
         return empty
     end
 
     local ok, decoded = pcall(json.decode, raw)
-    if not ok or type(decoded) ~= 'table' then return emptyLayout() end
+    if not ok or type(decoded) ~= 'table' then
+        return emptyLayout()
+    end
 
     local offsets, scales, justifications, hidden, settings = {}, {}, {}, {}, {}
     local gaugesBottomAnchored = not (type(decoded.gauges) == 'table' and decoded.gauges.bottomAnchored == false)
@@ -415,23 +486,39 @@ local function readLayout()
             local justification = layoutJustification(entry.justification)
             local x, y = layoutOffset(section, 'x', entry.x), layoutOffset(section, 'y', entry.y)
             local scale = layoutScaleFor(section, entry.scale)
-            if x and y then offsets[section] = { x = x, y = y } end
-            if scale then scales[section] = scale end
-            if justification then justifications[section] = justification end
-            if allowHide and entry.hidden == true and section ~= 'minimap' then hidden[section] = true end
+            if x and y then
+                offsets[section] = { x = x, y = y }
+            end
+            if scale then
+                scales[section] = scale
+            end
+            if justification then
+                justifications[section] = justification
+            end
+            if allowHide and entry.hidden == true and section ~= 'minimap' then
+                hidden[section] = true
+            end
             if HudUi and type(entry.settings) == 'table' then
                 local def = settingsDefFor(section)
-                settings[section] = def and HudUi.cleanSettings(def, entry.settings) or (not def and HudUi.preserveSettings(entry.settings)) or nil
+                settings[section] = def and HudUi.cleanSettings(def, entry.settings)
+                    or (not def and HudUi.preserveSettings(entry.settings))
+                    or nil
             end
         end
     end
     -- The minimap's visibility is the /minimap toggle's own choice (its own
     -- KVP), so the editor switch and the command can never disagree.
-    if minimapHooks.isHidden then hidden.minimap = minimapHooks.isHidden() or nil end
+    if minimapHooks.isHidden then
+        hidden.minimap = minimapHooks.isHidden() or nil
+    end
     return {
-        offsets = offsets, scales = scales, justifications = justifications,
-        hidden = hidden, settings = settings,
-        gaugesBottomAnchored = gaugesBottomAnchored, minimapVehicleOnly = minimapVehicleOnly(),
+        offsets = offsets,
+        scales = scales,
+        justifications = justifications,
+        hidden = hidden,
+        settings = settings,
+        gaugesBottomAnchored = gaugesBottomAnchored,
+        minimapVehicleOnly = minimapVehicleOnly(),
     }
 end
 
@@ -441,8 +528,12 @@ end
 ---@param payload any
 ---@return boolean saved
 local function writeLayout(payload)
-    if LAYOUT.movable == false then return false end
-    if type(payload) ~= 'table' then return false end
+    if LAYOUT.movable == false then
+        return false
+    end
+    if type(payload) ~= 'table' then
+        return false
+    end
 
     local offsets = type(payload.offsets) == 'table' and payload.offsets or {}
     local scales = type(payload.scales) == 'table' and payload.scales or {}
@@ -452,7 +543,9 @@ local function writeLayout(payload)
     local requestedSettings = useUi and type(payload.settings) == 'table' and payload.settings or {}
     if not useUi then
         local savedGauges = readRawLayout().gauges
-        if type(savedGauges) == 'table' then requestedSettings.gauges = savedGauges.settings end
+        if type(savedGauges) == 'table' then
+            requestedSettings.gauges = savedGauges.settings
+        end
     end
     local gaugesBottomAnchored = payload.gaugesBottomAnchored ~= false
     local clean = {}
@@ -489,7 +582,9 @@ local function writeLayout(payload)
         local justification = layoutJustification(value)
         if validSection(section) and justification then
             local entry = entryFor(section)
-            if entry then entry.justification = justification end
+            if entry then
+                entry.justification = justification
+            end
         end
     end
 
@@ -498,7 +593,9 @@ local function writeLayout(payload)
             local scale = layoutScaleFor(section, value)
             if scale then
                 local entry = entryFor(section)
-                if entry then entry.scale = scale end
+                if entry then
+                    entry.scale = scale
+                end
             end
         end
     end
@@ -510,7 +607,9 @@ local function writeLayout(payload)
             local def = HudUi and HudUi.get(section)
             if HIDEABLE_SECTIONS[section] or (def and def.hideable) then
                 local entry = entryFor(section)
-                if entry then entry.hidden = true end
+                if entry then
+                    entry.hidden = true
+                end
             end
         end
     end
@@ -524,7 +623,9 @@ local function writeLayout(payload)
                 local values = HudUi.cleanSettings(def, raw)
                 if values then
                     local entry = entryFor(section)
-                    if entry then entry.settings = values end
+                    if entry then
+                        entry.settings = values
+                    end
                 end
             end
         end
@@ -535,7 +636,9 @@ local function writeLayout(payload)
     -- a second preference blob for one Boolean.
     if not gaugesBottomAnchored then
         local entry = entryFor('gauges')
-        if entry then entry.bottomAnchored = false end
+        if entry then
+            entry.bottomAnchored = false
+        end
     end
 
     -- An element whose owner is not running right now could not be shown in
@@ -543,13 +646,21 @@ local function writeLayout(payload)
     -- saved entry is carried over instead of silently dropped.
     if uiEnabled() then
         for section, entry in pairs(readRawLayout()) do
-            if clean[section] == nil and validSection(section) and type(entry) == 'table'
-                and not LAYOUT_BOUNDS[section] and section ~= 'minimap' and not HudUi.get(section)
-                and count < MAX_LAYOUT_ENTRIES then
+            if
+                clean[section] == nil
+                and validSection(section)
+                and type(entry) == 'table'
+                and not LAYOUT_BOUNDS[section]
+                and section ~= 'minimap'
+                and not HudUi.get(section)
+                and count < MAX_LAYOUT_ENTRIES
+            then
                 local x, y = layoutOffset(section, 'x', entry.x), layoutOffset(section, 'y', entry.y)
                 if x and y then
                     local kept = { x = x, y = y, scale = layoutScaleFor(section, entry.scale) }
-                    if entry.hidden == true then kept.hidden = true end
+                    if entry.hidden == true then
+                        kept.hidden = true
+                    end
                     kept.settings = HudUi.preserveSettings(entry.settings)
                     clean[section] = kept
                     count = count + 1
@@ -568,8 +679,12 @@ local function writeLayout(payload)
     if mayChange and type(requested) == 'boolean' and (requested ~= default or vehicleOnlyChoice ~= nil) then
         vehicleOnlyChoice = requested
     end
-    if vehicleOnlyChoice ~= nil then clean.minimapVehicleOnly = vehicleOnlyChoice end
-    if HudUi then clean.v = 2 end
+    if vehicleOnlyChoice ~= nil then
+        clean.minimapVehicleOnly = vehicleOnlyChoice
+    end
+    if HudUi then
+        clean.v = 2
+    end
 
     local encoded = json.encode(clean)
     if #encoded > MAX_LAYOUT_BYTES then
@@ -584,8 +699,12 @@ end
 ---kora_chat also reads this through getLayout when it starts after kora_hud, so
 ---there is no ordering dependency between the two resources.
 local function syncChatInputLayout()
-    if type(GetResourceState) ~= 'function' or GetResourceState('kora_chat') ~= 'started' then return end
-    if type(TriggerEvent) ~= 'function' then return end
+    if type(GetResourceState) ~= 'function' or GetResourceState('kora_chat') ~= 'started' then
+        return
+    end
+    if type(TriggerEvent) ~= 'function' then
+        return
+    end
     local layout = readLayout()
     local offset = layout.offsets.chatInput or {}
     TriggerEvent('kora_chat:setInputLayout', {
@@ -598,7 +717,9 @@ end
 ---Hands the minimap its per-player layout (nil = the server layout only).
 ---@param entry table|nil
 local function applyMinimapPlayerLayout(entry)
-    if not (HudMinimap and HudMinimap.setPlayerLayout) then return end
+    if not (HudMinimap and HudMinimap.setPlayerLayout) then
+        return
+    end
     if not minimapEditable() or type(entry) ~= 'table' then
         HudMinimap.setPlayerLayout(nil)
         return
@@ -617,7 +738,9 @@ end
 ---@param reason 'saved'|'reset'
 ---@param entries table|nil
 applyToOwners = function(reason, entries)
-    if not uiEnabled() then return end
+    if not uiEnabled() then
+        return
+    end
     local saved = entries or readRawLayout()
     for id, def in HudUi.each() do
         if not def.internal then
@@ -633,7 +756,9 @@ end
 -- real radar; it is refreshed whenever the editor opens (resolution changes).
 local function registerMinimapElement()
     if not minimapEditable() or not (HudMinimap and HudMinimap.screenRect) then
-        if HudUi and HudUi.get('minimap') then HudUi.unregister(GetCurrentResourceName(), 'minimap') end
+        if HudUi and HudUi.get('minimap') then
+            HudUi.unregister(GetCurrentResourceName(), 'minimap')
+        end
         return
     end
     local managed = HudMinimap.isManaged and HudMinimap.isManaged() or false
@@ -658,13 +783,19 @@ end
 -- game needs. The NUI takes focus only while this mode is open.
 local function openLayoutEditor()
     if LAYOUT.movable == false then
-        Kora.bridge.sendNotify({ title = 'HUD', message = 'Moving HUD sections is disabled on this server.', type = 'error' })
+        Kora.bridge.sendNotify({
+            title = 'HUD',
+            message = 'Moving HUD sections is disabled on this server.',
+            type = 'error',
+        })
         return
     end
 
     -- Running the command again while the editor is open must not silently
     -- commit or discard a layout whose result is still being reviewed.
-    if not visible or layoutEditing then return end
+    if not visible or layoutEditing then
+        return
+    end
 
     layoutEditing = true
     if uiEnabled() then
@@ -686,7 +817,9 @@ RegisterCommand(LAYOUT.command or 'hudlayout', openLayoutEditor, false)
 if uiEnabled() then
     local seen = { [LAYOUT.command or 'hudlayout'] = true }
     local names = { UI.command or 'ui' }
-    for _, alias in ipairs(type(UI.aliases) == 'table' and UI.aliases or {}) do names[#names + 1] = alias end
+    for _, alias in ipairs(type(UI.aliases) == 'table' and UI.aliases or {}) do
+        names[#names + 1] = alias
+    end
     for _, name in ipairs(names) do
         if validCommandName(name) and not seen[name] then
             seen[name] = true
@@ -702,16 +835,24 @@ end
 -- one bigmap refresh, which must not run at the page's drag rate.
 RegisterNUICallback('kora_hud:uiPreview', function(payload, cb)
     cb({})
-    if not layoutEditing or not uiEnabled() then return end
-    if type(payload) ~= 'table' or type(payload.elements) ~= 'table' then return end
+    if not layoutEditing or not uiEnabled() then
+        return
+    end
+    if type(payload) ~= 'table' or type(payload.elements) ~= 'table' then
+        return
+    end
     local count = 0
     for id, entry in pairs(payload.elements) do
         count = count + 1
-        if count > MAX_LAYOUT_ENTRIES then break end
+        if count > MAX_LAYOUT_ENTRIES then
+            break
+        end
         local def = validSection(id) and HudUi.get(id)
         if def and type(entry) == 'table' then
             if def.internal then
-                if id == 'minimap' and payload.final == true then applyMinimapPlayerLayout(entry) end
+                if id == 'minimap' and payload.final == true then
+                    applyMinimapPlayerLayout(entry)
+                end
             else
                 emit('kora_hud:ui:apply', def.owner, id, HudUi.layoutFor(def, entry), 'preview')
             end
@@ -726,21 +867,31 @@ end)
 RegisterNUICallback('kora_hud:finishLayout', function(payload, cb)
     -- Answer first and unconditionally, same reasoning as kora_hud:ready above.
     cb({})
-    if not layoutEditing then return end
+    if not layoutEditing then
+        return
+    end
 
     if type(payload) == 'table' and payload.confirmed == true then
         local ok, saved = pcall(writeLayout, payload)
         if ok and saved == false and LAYOUT.movable ~= false and type(payload) == 'table' then
-            Kora.bridge.sendNotify({ title = 'UI', message = 'That layout is too large to save. Reset a few elements and try again.', type = 'error' })
+            Kora.bridge.sendNotify({
+                title = 'UI',
+                message = 'That layout is too large to save. Reset a few elements and try again.',
+                type = 'error',
+            })
         end
         if hideAllowed() and type(payload.hidden) == 'table' and minimapHooks.setHidden then
             local requested = payload.hidden.minimap
-            if type(requested) == 'boolean' then minimapHooks.setHidden(requested) end
+            if type(requested) == 'boolean' then
+                minimapHooks.setHidden(requested)
+            end
         end
         syncChatInputLayout()
         -- Always re-evaluate: "only in vehicle = off" can lift the on-foot gate
         -- without changing minimapVehicleOnly() itself.
-        if minimapChoiceChanged then minimapChoiceChanged() end
+        if minimapChoiceChanged then
+            minimapChoiceChanged()
+        end
     end
 
     -- Saved or cancelled, closeLayout hands every owner the stored layout.
@@ -757,12 +908,20 @@ local function resetLayout()
     send('kora_hud:layoutReset', true)
     syncChatInputLayout()
     applyToOwners('reset', {})
-    if minimapHooks.sync then minimapHooks.sync(false) end -- the page clears its hidden switches
-    if minimapChoiceChanged then minimapChoiceChanged() end
+    if minimapHooks.sync then
+        minimapHooks.sync(false)
+    end -- the page clears its hidden switches
+    if minimapChoiceChanged then
+        minimapChoiceChanged()
+    end
     Kora.bridge.sendNotify({ title = 'HUD', message = 'HUD layout reset to defaults.', type = 'success' })
 end
 RegisterCommand('hudlayoutreset', resetLayout, false)
-if uiEnabled() and validCommandName(UI.resetCommand or 'uireset') and (UI.resetCommand or 'uireset') ~= 'hudlayoutreset' then
+if
+    uiEnabled()
+    and validCommandName(UI.resetCommand or 'uireset')
+    and (UI.resetCommand or 'uireset') ~= 'hudlayoutreset'
+then
     RegisterCommand(UI.resetCommand or 'uireset', resetLayout, false)
 end
 
@@ -778,7 +937,9 @@ RegisterCommand('id', function()
     end
 
     local serverId = GetPlayerServerId(PlayerId())
-    if type(serverId) ~= 'number' or serverId <= 0 then return end
+    if type(serverId) ~= 'number' or serverId <= 0 then
+        return
+    end
 
     playerIdVisible = true
     send('kora_hud:playerId', serverId)
@@ -806,8 +967,12 @@ local DEFAULT_BRIDGE_SNAPSHOT = {
 }
 
 local function safeGetBridgeSnapshot()
-    local ok, snapshot = pcall(function() return HudBridge.getSnapshot() end)
-    if ok and type(snapshot) == 'table' then return snapshot end
+    local ok, snapshot = pcall(function()
+        return HudBridge.getSnapshot()
+    end)
+    if ok and type(snapshot) == 'table' then
+        return snapshot
+    end
     return DEFAULT_BRIDGE_SNAPSHOT
 end
 
@@ -817,7 +982,9 @@ local latestBridgeSnapshot = safeGetBridgeSnapshot()
 -- to gate on, so a missing isLoggedIn means "always visible" -- unchanged
 -- behaviour for that adapter.
 local function currentlyLoggedIn()
-    if HudBridge.isLoggedIn then return HudBridge.isLoggedIn() end
+    if HudBridge.isLoggedIn then
+        return HudBridge.isLoggedIn()
+    end
     return true
 end
 
@@ -836,12 +1003,10 @@ visible = loggedIn and not forcedHidden
 -- minimap re-assert. Deadlines coincide constantly (vitals at 300ms, voice at
 -- 400ms, minimap and vehicle both at 500ms). One thread waking once and running three due tasks
 -- is one resume; three threads waking is three.
---
 -- Each task declares whether it has any reason to run at all (`active`), and
 -- the sleep is computed from the tasks themselves rather than being a fixed
 -- tick, so an idle HUD really is idle: standing still with nothing dirty and
 -- no vehicle, the only thing left waking this thread is the minimap re-assert.
---
 ---@class KoraHudTask
 ---@field interval integer ms between runs
 ---@field due integer earliest GetGameTimer() value this task may run at
@@ -864,7 +1029,9 @@ local function addTask(task)
 end
 
 local function startScheduler()
-    if schedulerRunning or not visible then return end
+    if schedulerRunning or not visible then
+        return
+    end
     schedulerRunning = true
 
     CreateThread(function()
@@ -880,7 +1047,9 @@ local function startScheduler()
                         task.due = now + task.interval
                         task.run()
                     end
-                    if not nextDue or task.due < nextDue then nextDue = task.due end
+                    if not nextDue or task.due < nextDue then
+                        nextDue = task.due
+                    end
                 elseif task.due > now and (not nextDue or task.due < nextDue) then
                     -- Inactive but still inside its interval: a channel that
                     -- just flushed and could be dirtied again before the
@@ -903,7 +1072,6 @@ local function startScheduler()
 end
 
 -- Builds a rate-limited output channel and returns its `request` function.
---
 -- Leading edge: if the channel is outside its interval the flush happens on
 -- THIS frame -- a job change, a login, a status effect applying has no reason
 -- to wait -- and only a further change arriving inside the interval is
@@ -917,7 +1085,9 @@ local function channel(interval, flush)
 
     local task = addTask({
         interval = interval,
-        active = function() return pending end,
+        active = function()
+            return pending
+        end,
         run = function()
             pending = false
             flush()
@@ -925,7 +1095,9 @@ local function channel(interval, flush)
     })
 
     local function request()
-        if not visible then return end
+        if not visible then
+            return
+        end
 
         local now = GetGameTimer()
         if now >= task.due then
@@ -962,9 +1134,11 @@ local function round(value)
 end
 
 local function flushVitals()
-    if not visible then return end
+    if not visible then
+        return
+    end
 
-    send("kora_hud:vitals", {
+    send('kora_hud:vitals', {
         health = vitals.health,
         maxHealth = vitals.maxHealth,
         armour = vitals.armour,
@@ -981,16 +1155,22 @@ local requestVitals, vitalsTask = channel(VITALS_INTERVAL, flushVitals)
 ---a cutscene -- so a later show has real values to paint; only the PUSH is
 ---skipped.
 local function setVital(key, value)
-    if vitals[key] == value then return end
+    if vitals[key] == value then
+        return
+    end
     vitals[key] = value
-    if visible then requestVitals() end
+    if visible then
+        requestVitals()
+    end
 end
 
 local function flushPlayer()
-    if not visible then return end
+    if not visible then
+        return
+    end
 
     local snapshot = latestBridgeSnapshot
-    send("kora_hud:update", {
+    send('kora_hud:update', {
         job = snapshot.job,
         gang = snapshot.gang,
         cash = snapshot.cash,
@@ -1022,9 +1202,13 @@ local lastVehiclePayload = nil
 -- icon, 'off' = never. nil leaves the field out of the payload (no icon).
 local function harnessIconState()
     local mode = type(Config.seatbelt) == 'table' and Config.seatbelt.harnessIcon or 'attached'
-    if mode == 'off' or mode == false or not HudBridge.getHarness then return nil end
+    if mode == 'off' or mode == false or not HudBridge.getHarness then
+        return nil
+    end
     local attached = HudBridge.getHarness() == true
-    if attached or mode == 'always' then return attached end
+    if attached or mode == 'always' then
+        return attached
+    end
     return nil
 end
 
@@ -1040,8 +1224,12 @@ RegisterNetEvent('seatbelt:client:UseHarness', function()
 end)
 
 local function progressBarActive()
-    if Config.hud.avoidProgressBar == false then return false end
-    local ok, active = pcall(function() return Kora.progressbar.isActive() end)
+    if Config.hud.avoidProgressBar == false then
+        return false
+    end
+    local ok, active = pcall(function()
+        return Kora.progressbar.isActive()
+    end)
     active = ok and active == true
     if harnessBar then
         if active then
@@ -1049,14 +1237,18 @@ local function progressBarActive()
         elseif harnessBar.seen or GetGameTimer() - harnessBar.at > 2000 then
             harnessBar = nil
         end
-        if active and Config.hud.avoidHarnessBar ~= true then return false end
+        if active and Config.hud.avoidHarnessBar ~= true then
+            return false
+        end
     end
     return active
 end
 
 local function buildVehiclePayload()
     local snapshot = Vehicle.getSnapshot(currentVehicle)
-    if not snapshot then return nil end
+    if not snapshot then
+        return nil
+    end
 
     -- Seatbelt is local adapter state. Prefer its cheap accessor so this hot
     -- vehicle path never rebuilds the full player-data/status snapshot merely
@@ -1113,13 +1305,17 @@ end
 -- every tick while driving.
 ---@param force boolean|nil Send even if nothing changed (visibility/initial-state pushes).
 local function pushVehicleUpdate(force)
-    if not visible then return end
+    if not visible then
+        return
+    end
 
     local payload = buildVehiclePayload()
-    if not force and not vehiclePayloadChanged(payload) then return end
+    if not force and not vehiclePayloadChanged(payload) then
+        return
+    end
 
     lastVehiclePayload = payload
-    send("kora_hud:vehicle", payload)
+    send('kora_hud:vehicle', payload)
 end
 
 -- The minimap's own scaleform draws a health/armour/breath cluster straight
@@ -1130,7 +1326,6 @@ end
 -- stat). SETUP_HEALTH_ARMOUR's param controls which of health(1)/armour(2)
 -- the minimap draws; 3 draws neither, ceding the stat entirely to this
 -- resource's NUI, and 0 is the engine's own default of drawing both.
---
 -- Requested once (not per-run) since scaleform handles are movie instances,
 -- not frame-scoped state -- re-requesting repeatedly would leak a new instance
 -- each time. pcall'd because it is the one native this chunk calls at load
@@ -1139,13 +1334,17 @@ end
 local MINIMAP_DRAW_NEITHER = 3
 local MINIMAP_DRAW_DEFAULT = 0
 
-local minimapOk, minimapScaleform = pcall(RequestScaleformMovie, "minimap")
-if not minimapOk then minimapScaleform = nil end
+local minimapOk, minimapScaleform = pcall(RequestScaleformMovie, 'minimap')
+if not minimapOk then
+    minimapScaleform = nil
+end
 
 local function setupMinimapHealthArmour(param)
-    if not minimapScaleform then return end
+    if not minimapScaleform then
+        return
+    end
 
-    BeginScaleformMovieMethod(minimapScaleform, "SETUP_HEALTH_ARMOUR")
+    BeginScaleformMovieMethod(minimapScaleform, 'SETUP_HEALTH_ARMOUR')
     ScaleformMovieMethodAddParamInt(param)
     EndScaleformMovieMethod()
 end
@@ -1156,7 +1355,6 @@ end
 -- something that had not changed. Config.poll.minimapInterval documents the
 -- escape hatch (0 restores per-frame behaviour) if a build turns out to
 -- re-assert the engine default underneath us.
---
 -- Always active, so while the HUD is visible this is what keeps the scheduler
 -- alive; the moment the HUD hides, refreshVisibility restores the engine
 -- default once and the whole thread exits.
@@ -1164,14 +1362,17 @@ local minimapHealthTask
 if minimapScaleform then
     minimapHealthTask = addTask({
         interval = MINIMAP_INTERVAL,
-        active = function() return true end,
-        run = function() setupMinimapHealthArmour(MINIMAP_DRAW_NEITHER) end,
+        active = function()
+            return true
+        end,
+        run = function()
+            setupMinimapHealthArmour(MINIMAP_DRAW_NEITHER)
+        end,
     })
 end
 
 -- Separate from the health/armour cluster above: that decides what the radar
 -- DRAWS, this decides whether it is on screen at all.
---
 -- 'always' is not "call DisplayRadar(true) repeatedly" -- it is not calling
 -- DisplayRadar at all. Asserting `true` every 250ms would silently override any
 -- other resource that hides the radar for a cutscene, a phone, or a death
@@ -1193,8 +1394,12 @@ end
 local function loadMinimapChoice()
     if MINIMAP_TOGGLE.remember ~= false then
         local saved = GetResourceKvpString(MINIMAP_KVP)
-        if saved == 'hidden' then return true end
-        if saved == 'visible' then return false end
+        if saved == 'hidden' then
+            return true
+        end
+        if saved == 'visible' then
+            return false
+        end
     end
     return MINIMAP_TOGGLE.defaultVisible == false
 end
@@ -1213,8 +1418,12 @@ local minimapOnFootChoice = loadMinimapOnFoot()
 
 ---Whether this player's own choice currently lifts the vehicle-only gate.
 local function minimapOnFootForced()
-    if MINIMAP_TOGGLE.allowOnFoot == false then return false end
-    if minimapOnFootChoice and minimapToggleEnabled() then return true end
+    if MINIMAP_TOGGLE.allowOnFoot == false then
+        return false
+    end
+    if minimapOnFootChoice and minimapToggleEnabled() then
+        return true
+    end
     local _, mayChange = minimapVehicleOnlySettings()
     return mayChange and vehicleOnlyChoice == false
 end
@@ -1241,23 +1450,33 @@ local onRadarVehicleChange -- assigned in the visibility block below
 
 ---@return integer|false|nil
 radarVehicle = function()
-    if radarVehicleMirror ~= nil then return radarVehicleMirror end
+    if radarVehicleMirror ~= nil then
+        return radarVehicleMirror
+    end
     local subscribed = pcall(function()
-        Kora.cache.onChange("vehicle", function(vehicle)
+        Kora.cache.onChange('vehicle', function(vehicle)
             radarVehicleMirror = vehicle or false
-            if onRadarVehicleChange then onRadarVehicleChange() end
+            if onRadarVehicleChange then
+                onRadarVehicleChange()
+            end
         end)
     end)
-    local ok, vehicle = pcall(function() return Kora.cache.vehicle() end)
+    local ok, vehicle = pcall(function()
+        return Kora.cache.vehicle()
+    end)
     vehicle = ok and vehicle or nil
-    if subscribed then radarVehicleMirror = vehicle or false end
+    if subscribed then
+        radarVehicleMirror = vehicle or false
+    end
     return vehicle
 end
 
 -- A kora_lib restart drops its onChange listeners, so forget the mirror and
 -- resubscribe on the next pass instead of trusting a value that no longer updates.
-AddEventHandler("onClientResourceStart", function(resource)
-    if resource == "kora_lib" then radarVehicleMirror = nil end
+AddEventHandler('onClientResourceStart', function(resource)
+    if resource == 'kora_lib' then
+        radarVehicleMirror = nil
+    end
 end)
 
 ---Whether the radar should be on screen right now, or nil for "not our call".
@@ -1265,11 +1484,17 @@ end)
 ---the per-player vehicle-only option share one test (any seat of a vehicle).
 ---@return boolean|nil
 local function minimapShouldShow()
-    if minimapPlayerHidden() then return false end
-    if MINIMAP_MODE == 'never' then return false end
+    if minimapPlayerHidden() then
+        return false
+    end
+    if MINIMAP_MODE == 'never' then
+        return false
+    end
     if MINIMAP_MODE == 'vehicle' or minimapVehicleOnly() then
         local vehicle = radarVehicle()
-        if vehicle ~= nil and vehicle ~= false and vehicle ~= 0 then return true end
+        if vehicle ~= nil and vehicle ~= false and vehicle ~= 0 then
+            return true
+        end
         return minimapOnFootForced()
     end
     return nil
@@ -1284,7 +1509,9 @@ local radarHeldHidden = false
 do
     local function applyMinimap()
         local shouldShow = minimapShouldShow()
-        if shouldShow == nil or shouldShow == lastRadar then return end
+        if shouldShow == nil or shouldShow == lastRadar then
+            return
+        end
 
         lastRadar = shouldShow
         DisplayRadar(shouldShow)
@@ -1303,7 +1530,9 @@ do
     -- Entering or leaving a vehicle applies the radar on the spot; the task's
     -- next pass then finds nothing changed.
     onRadarVehicleChange = function()
-        if visible and not radarHeldHidden and minimapManaged() then applyMinimap() end
+        if visible and not radarHeldHidden and minimapManaged() then
+            applyMinimap()
+        end
     end
 
     ---Applies a changed player choice at once instead of on the next tick.
@@ -1313,7 +1542,9 @@ do
         if not minimapManaged() then
             if lastRadar == false then
                 lastRadar = nil
-                if visible and not radarHeldHidden then DisplayRadar(true) end
+                if visible and not radarHeldHidden then
+                    DisplayRadar(true)
+                end
             end
         elseif visible and not radarHeldHidden then
             applyMinimap()
@@ -1337,8 +1568,7 @@ end
 -- radar is kept off instead, and show() lets the normal mode take over again.
 -- Logout and resource stop still release it, so it is never left forced off.
 local function wantsRadarHeldHidden(loggedIn, forcedHidden, stopping)
-    return loggedIn and forcedHidden and not stopping
-        and Config.hud.hideMinimapWhenForcedHidden ~= false
+    return loggedIn and forcedHidden and not stopping and Config.hud.hideMinimapWhenForcedHidden ~= false
 end
 
 local function holdRadarHidden()
@@ -1353,7 +1583,9 @@ end
 -- nothing will run again, so the radar is restored.
 local function releaseHeldRadar(hudVisible)
     radarHeldHidden = false
-    if hudVisible and minimapManaged() then return end
+    if hudVisible and minimapManaged() then
+        return
+    end
     DisplayRadar(true)
 end
 
@@ -1361,14 +1593,20 @@ local minimapChoiceSet = false
 
 local function toggleMinimap()
     if not minimapToggleEnabled() then
-        Kora.bridge.sendNotify({ title = 'Minimap', message = 'The minimap toggle is disabled on this server.', type = 'error' })
+        Kora.bridge.sendNotify({
+            title = 'Minimap',
+            message = 'The minimap toggle is disabled on this server.',
+            type = 'error',
+        })
         return
     end
 
     -- Decide from what the player sees now, so the toggle on foot in 'vehicle'
     -- mode turns the (hidden) map on instead of flipping an invisible flag.
     local showing = minimapShouldShow()
-    if showing == nil then showing = not minimapPlayerHidden() end
+    if showing == nil then
+        showing = not minimapPlayerHidden()
+    end
     local remember = MINIMAP_TOGGLE.remember ~= false
 
     minimapChoiceSet = true
@@ -1377,19 +1615,29 @@ local function toggleMinimap()
     -- turning it on elsewhere, or off, leaves the gate as the mode defines it.
     local vehicle = radarVehicle()
     local onFoot = vehicle == nil or vehicle == false or vehicle == 0
-    local gated = not showing and onFoot and MINIMAP_MODE ~= 'never'
+    local gated = not showing
+        and onFoot
+        and MINIMAP_MODE ~= 'never'
         and (MINIMAP_MODE == 'vehicle' or minimapVehicleOnly())
     minimapOnFootChoice = gated and MINIMAP_TOGGLE.allowOnFoot ~= false
     if remember then
         SetResourceKvp(MINIMAP_KVP, minimapHiddenChoice and 'hidden' or 'visible')
-        if minimapOnFootChoice then SetResourceKvp(MINIMAP_FOOT_KVP, '1') else DeleteResourceKvp(MINIMAP_FOOT_KVP) end
+        if minimapOnFootChoice then
+            SetResourceKvp(MINIMAP_FOOT_KVP, '1')
+        else
+            DeleteResourceKvp(MINIMAP_FOOT_KVP)
+        end
     end
     minimapChoiceChanged()
 
     if minimapHiddenChoice then
         Kora.bridge.sendNotify({ title = 'Minimap', message = 'Minimap hidden.', type = 'success' })
     elseif MINIMAP_MODE == 'never' then
-        Kora.bridge.sendNotify({ title = 'Minimap', message = 'Minimap enabled, but this server keeps it hidden.', type = 'success' })
+        Kora.bridge.sendNotify({
+            title = 'Minimap',
+            message = 'Minimap enabled, but this server keeps it hidden.',
+            type = 'success',
+        })
     else
         Kora.bridge.sendNotify({ title = 'Minimap', message = 'Minimap shown.', type = 'success' })
     end
@@ -1400,24 +1648,34 @@ end
 -- What the switch shows: hidden by the player's choice, or held back on foot by
 -- the vehicle gate (so a player on foot sees it Off and can turn it On).
 local function minimapEditorHidden()
-    if minimapPlayerHidden() then return true end
-    return minimapToggleEnabled() and MINIMAP_TOGGLE.allowOnFoot ~= false
-        and MINIMAP_MODE ~= 'never' and minimapShouldShow() == false
+    if minimapPlayerHidden() then
+        return true
+    end
+    return minimapToggleEnabled()
+        and MINIMAP_TOGGLE.allowOnFoot ~= false
+        and MINIMAP_MODE ~= 'never'
+        and minimapShouldShow() == false
 end
 
 -- The value the editor page currently holds for the switch (what it was last
 -- sent, then what it last submitted). The page sends it back on every confirm,
 -- so only a difference from it is the player actually flipping the switch.
 local minimapEditorShown
-minimapHooks.sync = function(hidden) minimapEditorShown = hidden == true end
+minimapHooks.sync = function(hidden)
+    minimapEditorShown = hidden == true
+end
 minimapHooks.isHidden = minimapEditorHidden
 minimapHooks.toggleEnabled = minimapToggleEnabled
 minimapHooks.setHidden = function(hidden)
     hidden = hidden == true
     local shown = minimapEditorShown
-    if shown == nil then shown = minimapEditorHidden() end
+    if shown == nil then
+        shown = minimapEditorHidden()
+    end
     minimapEditorShown = hidden
-    if not minimapToggleEnabled() or hidden == shown then return end
+    if not minimapToggleEnabled() or hidden == shown then
+        return
+    end
     minimapChoiceSet = true
     minimapHiddenChoice = hidden
     if hidden then
@@ -1430,7 +1688,11 @@ minimapHooks.setHidden = function(hidden)
     end
     if MINIMAP_TOGGLE.remember ~= false then
         SetResourceKvp(MINIMAP_KVP, minimapHiddenChoice and 'hidden' or 'visible')
-        if minimapOnFootChoice then SetResourceKvp(MINIMAP_FOOT_KVP, '1') else DeleteResourceKvp(MINIMAP_FOOT_KVP) end
+        if minimapOnFootChoice then
+            SetResourceKvp(MINIMAP_FOOT_KVP, '1')
+        else
+            DeleteResourceKvp(MINIMAP_FOOT_KVP)
+        end
     end
     minimapChoiceChanged()
 end
@@ -1469,7 +1731,9 @@ local vehicleTask
 if ELEMENTS.vehicle then
     vehicleTask = addTask({
         interval = VEHICLE_INTERVAL,
-        active = function() return ELEMENTS.vehicle == true and currentVehicle ~= false end,
+        active = function()
+            return ELEMENTS.vehicle == true and currentVehicle ~= false
+        end,
         run = pushVehicleUpdate,
     })
 end
@@ -1482,8 +1746,12 @@ end
 -- Cache listeners live in kora_lib and are dropped when it restarts, so they
 -- are registered from subscribeCache() (defined below, called at load and again
 -- on every kora_lib start) rather than once at file scope.
-Voice.onChange(function(value) setVital('talking', value == true) end)
-Voice.onModeChange(function(value) setVital('voiceMode', value) end)
+Voice.onChange(function(value)
+    setVital('talking', value == true)
+end)
+Voice.onModeChange(function(value)
+    setVital('voiceMode', value)
+end)
 
 -- Stamina moves continuously while sprinting -- it belongs to no framework
 -- delta and no adapter can announce it -- which makes it far and away the
@@ -1496,7 +1764,6 @@ Voice.onModeChange(function(value) setVital('voiceMode', value) end)
 -- changes when the ped itself does -- a respawn, a model change, a script
 -- setting a new maximum. Reading it per push meant a native call AND a
 -- cross-resource Kora.cache.ped() on every single stamina tick.
---
 -- A non-positive reading is discarded rather than published: the native
 -- answers 0 for a handle that isn't a valid entity yet (the join/loading
 -- window, the frame either side of a respawn), and the NUI divides by this to
@@ -1504,7 +1771,9 @@ Voice.onModeChange(function(value) setVital('voiceMode', value) end)
 -- truth than zero.
 local function refreshMaxHealth(ped)
     local maxHealth = GetEntityMaxHealth(ped)
-    if type(maxHealth) ~= 'number' or maxHealth <= 0 then return end
+    if type(maxHealth) ~= 'number' or maxHealth <= 0 then
+        return
+    end
     setVital('maxHealth', maxHealth)
 end
 
@@ -1513,7 +1782,9 @@ local function onPedChange(ped)
     -- A respawn rebuilds the minimap, which is the one moment the suppression
     -- above is most likely to have been dropped. Re-assert it now rather than
     -- leaving the stock cluster on screen until the next interval.
-    if visible then setupMinimapHealthArmour(MINIMAP_DRAW_NEITHER) end
+    if visible then
+        setupMinimapHealthArmour(MINIMAP_DRAW_NEITHER)
+    end
 end
 
 -- Vehicle lifecycle is announced; only the telemetry inside it is sampled.
@@ -1525,17 +1796,27 @@ end
 local function onVehicleChange(vehicle)
     currentVehicle = vehicle or false
     pushVehicleUpdate()
-    if currentVehicle then startScheduler() end
+    if currentVehicle then
+        startScheduler()
+    end
 end
 
 local function subscribeCache()
-    Kora.cache.onChange("health", function(value) setVital('health', round(value)) end)
-    Kora.cache.onChange("armour", function(value) setVital('armour', round(value)) end)
+    Kora.cache.onChange('health', function(value)
+        setVital('health', round(value))
+    end)
+    Kora.cache.onChange('armour', function(value)
+        setVital('armour', round(value))
+    end)
     if ELEMENTS.stamina then
-        Kora.cache.onChange("stamina", function(value) setVital('stamina', round(value)) end)
+        Kora.cache.onChange('stamina', function(value)
+            setVital('stamina', round(value))
+        end)
     end
-    Kora.cache.onChange("ped", onPedChange)
-    if ELEMENTS.vehicle then Kora.cache.onChange("vehicle", onVehicleChange) end
+    Kora.cache.onChange('ped', onPedChange)
+    if ELEMENTS.vehicle then
+        Kora.cache.onChange('vehicle', onVehicleChange)
+    end
 end
 
 subscribeCache()
@@ -1552,9 +1833,13 @@ local seeded = false
 local function seedFromCache()
     vitals.health = round(Kora.cache.health())
     vitals.armour = round(Kora.cache.armour())
-    if ELEMENTS.stamina then vitals.stamina = round(Kora.cache.stamina()) end
+    if ELEMENTS.stamina then
+        vitals.stamina = round(Kora.cache.stamina())
+    end
     refreshMaxHealth(Kora.cache.ped())
-    if ELEMENTS.vehicle then currentVehicle = Kora.cache.vehicle() or false end
+    if ELEMENTS.vehicle then
+        currentVehicle = Kora.cache.vehicle() or false
+    end
     seeded = true
 end
 
@@ -1563,13 +1848,19 @@ pcall(seedFromCache)
 -- After a kora_lib restart: register the listeners again and catch up on any
 -- change missed while it was down (onChange never reports the current value).
 -- setVital and onVehicleChange are no-ops when nothing changed.
-AddEventHandler("onClientResourceStart", function(resource)
-    if resource ~= "kora_lib" then return end
-    if not pcall(subscribeCache) then return end
+AddEventHandler('onClientResourceStart', function(resource)
+    if resource ~= 'kora_lib' then
+        return
+    end
+    if not pcall(subscribeCache) then
+        return
+    end
     pcall(function()
         setVital('health', round(Kora.cache.health()))
         setVital('armour', round(Kora.cache.armour()))
-        if ELEMENTS.stamina then setVital('stamina', round(Kora.cache.stamina())) end
+        if ELEMENTS.stamina then
+            setVital('stamina', round(Kora.cache.stamina()))
+        end
         onPedChange(Kora.cache.ped())
         if ELEMENTS.vehicle and (Kora.cache.vehicle() or false) ~= currentVehicle then
             onVehicleChange(Kora.cache.vehicle())
@@ -1586,7 +1877,9 @@ end)
 -- request the initial visibility/configuration snapshot.
 pcall(function()
     Kora.status.onChange(function()
-        local ok, status = pcall(function() return Kora.status.getActive() end)
+        local ok, status = pcall(function()
+            return Kora.status.getActive()
+        end)
         latestBridgeSnapshot.status = ok and type(status) == 'table' and status or {}
         requestPlayer()
     end)
@@ -1601,7 +1894,6 @@ end
 -- the next poll tick -- e.g. kora_core's adapter pushes this off its replicated
 -- login state bag. Adapters with no login concept (the stub) don't implement
 -- onLoginChange, so for them only the exports below ever change visibility.
---
 -- This is also the resource's on/off switch: showing starts the scheduler,
 -- hiding lets it exit on its next wake, so a hidden HUD costs nothing at all.
 -- The pushes here deliberately call the flush functions DIRECTLY rather than
@@ -1621,7 +1913,9 @@ local resourceStopping = false
 local pauseHidden = false
 
 local function pauseMenuActive()
-    if Config.hud.hideOnPauseMenu == false then return false end
+    if Config.hud.hideOnPauseMenu == false then
+        return false
+    end
     local ok, active = pcall(IsPauseMenuActive)
     return ok and active == true
 end
@@ -1632,14 +1926,20 @@ end
 
 local function syncPauseHidden()
     local active = pauseMenuActive()
-    if active == pauseHidden then return end
+    if active == pauseHidden then
+        return
+    end
     pauseHidden = active
-    if visible then send("kora_hud:visibility", nuiVisible()) end
+    if visible then
+        send('kora_hud:visibility', nuiVisible())
+    end
 end
 
 addTask({
     interval = MINIMAP_INTERVAL,
-    active = function() return true end,
+    active = function()
+        return true
+    end,
     run = syncPauseHidden,
 })
 
@@ -1648,13 +1948,17 @@ local function refreshVisibility()
     if radarHeldHidden and not wantsRadarHeldHidden(loggedIn, forcedHidden, resourceStopping) then
         releaseHeldRadar(newVisible)
     end
-    if not newVisible then closeLayout() end
-    if newVisible == visible then return end
+    if not newVisible then
+        closeLayout()
+    end
+    if newVisible == visible then
+        return
+    end
     visible = newVisible
     -- Hidden HUDs do not poll, so the pause state may be stale on a show.
     pauseHidden = visible and pauseMenuActive()
     syncVoiceSampling()
-    send("kora_hud:visibility", nuiVisible())
+    send('kora_hud:visibility', nuiVisible())
 
     if visible then
         -- pcall'd (via safeGetBridgeSnapshot): this runs inside the adapter's
@@ -1679,7 +1983,9 @@ local function refreshVisibility()
 end
 
 AddEventHandler('onResourceStop', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
+    if resource ~= GetCurrentResourceName() then
+        return
+    end
     resourceStopping = true
     nuiReady = false
     forcedHidden = true
@@ -1728,7 +2034,9 @@ exports('getLayout', readLayout)
 -- add its handler BEFORE it registers and needs no separate read.
 local uiElementsQueued = false
 local function queueUiElements()
-    if uiElementsQueued then return end
+    if uiElementsQueued then
+        return
+    end
     uiElementsQueued = true
     -- Coalesced: a resource registering several elements sends one list.
     CreateThread(function()
@@ -1737,53 +2045,76 @@ local function queueUiElements()
         send('kora_hud:uiElements', HudUi.list())
     end)
 end
-if HudUi then HudUi.onChange(queueUiElements) end
+if HudUi then
+    HudUi.onChange(queueUiElements)
+end
 
 local function invoker()
     local owner = type(GetInvokingResource) == 'function' and GetInvokingResource() or nil
-    if type(owner) ~= 'string' or owner == '' or owner == GetCurrentResourceName() then return nil end
+    if type(owner) ~= 'string' or owner == '' or owner == GetCurrentResourceName() then
+        return nil
+    end
     return owner
 end
 
 exports('registerUiElement', function(def)
-    if not uiEnabled() or UI.allowExternal == false then return false, 'ui editor disabled' end
+    if not uiEnabled() or UI.allowExternal == false then
+        return false, 'ui editor disabled'
+    end
     local owner = invoker()
-    if not owner then return false, 'unknown owner' end
+    if not owner then
+        return false, 'unknown owner'
+    end
     local clean, err = HudUi.register(owner, def)
-    if not clean then return false, err end
+    if not clean then
+        return false, err
+    end
     emit('kora_hud:ui:apply', owner, clean.id, HudUi.layoutFor(clean, readRawLayout()[clean.id]), 'saved')
     return true
 end)
 
 exports('updateUiElement', function(id, patch)
-    if not uiEnabled() then return false, 'ui editor disabled' end
+    if not uiEnabled() then
+        return false, 'ui editor disabled'
+    end
     local owner = invoker()
-    if not owner then return false, 'unknown owner' end
+    if not owner then
+        return false, 'unknown owner'
+    end
     return HudUi.update(owner, id, patch)
 end)
 
 exports('unregisterUiElement', function(id)
-    if not HudUi then return false end
+    if not HudUi then
+        return false
+    end
     local owner = invoker()
-    if not owner then return false end
+    if not owner then
+        return false
+    end
     return HudUi.unregister(owner, id)
 end)
 
 exports('getUiLayout', function(id)
     local def = uiEnabled() and HudUi.get(id)
-    if not def then return nil end
+    if not def then
+        return nil
+    end
     return HudUi.layoutFor(def, readRawLayout()[id])
 end)
 
 -- A stopped owner's elements leave the editor; their saved layout stays.
 AddEventHandler('onClientResourceStop', function(resource)
-    if HudUi and resource ~= GetCurrentResourceName() then HudUi.dropOwner(resource) end
+    if HudUi and resource ~= GetCurrentResourceName() then
+        HudUi.dropOwner(resource)
+    end
 end)
 
 local function sendLocales()
-    if not nuiReady then return end
-    local locales = Kora.locale.getResourceLocale(GetCurrentResourceName())
-        or Kora.require.current('locales/en.lua')
+    if not nuiReady then
+        return
+    end
+    local locales = Kora.locale.getResourceLocale(GetCurrentResourceName()) or Kora.require.current('locales/en.lua')
     send('kora_hud:locales', locales)
 end
 
@@ -1798,8 +2129,10 @@ end)
 sendInitialState = function()
     sendLocales()
     local savedLayout = readLayout()
-    if minimapHooks.sync then minimapHooks.sync(savedLayout.hidden.minimap == true) end
-    send("kora_hud:config", {
+    if minimapHooks.sync then
+        minimapHooks.sync(savedLayout.hidden.minimap == true)
+    end
+    send('kora_hud:config', {
         dynamic = Config.hud.dynamic == true,
         elements = Config.hud.elements,
         speedUnit = SPEED_UNIT,
@@ -1838,10 +2171,12 @@ sendInitialState = function()
             },
         },
     })
-    if uiEnabled() then send('kora_hud:uiElements', HudUi.list()) end
+    if uiEnabled() then
+        send('kora_hud:uiElements', HudUi.list())
+    end
 
-    send("kora_hud:visibility", nuiVisible())
-    send("kora_hud:compat", HudCompat.state)
+    send('kora_hud:visibility', nuiVisible())
+    send('kora_hud:compat', HudCompat.state)
 
     if visible then
         -- Direct, un-throttled and unconditional: this is a REMOUNT, so the
@@ -1856,13 +2191,21 @@ end
 HudCompat.attach({
     overlay = function(fields)
         local merged = {}
-        for key, value in pairs(latestBridgeSnapshot) do merged[key] = value end
-        for key, value in pairs(fields) do merged[key] = value end
+        for key, value in pairs(latestBridgeSnapshot) do
+            merged[key] = value
+        end
+        for key, value in pairs(fields) do
+            merged[key] = value
+        end
         latestBridgeSnapshot = merged
         requestPlayer()
     end,
-    snapshot = function() return latestBridgeSnapshot end,
-    push = function() send("kora_hud:compat", HudCompat.state) end,
+    snapshot = function()
+        return latestBridgeSnapshot
+    end,
+    push = function()
+        send('kora_hud:compat', HudCompat.state)
+    end,
     applyMinimap = function()
         Wait(50)
         HudMinimap.apply(true)
@@ -1892,7 +2235,9 @@ else
             -- snapshot rather than reverting to defaults -- a framework
             -- restart mid-session must not flash placeholder data, and an
             -- uncaught error here would kill this thread for good.
-            local ok, snapshot = pcall(function() return HudBridge.getSnapshot() end)
+            local ok, snapshot = pcall(function()
+                return HudBridge.getSnapshot()
+            end)
             if ok and type(snapshot) == 'table' then
                 latestBridgeSnapshot = snapshot
                 requestPlayer()
@@ -1904,7 +2249,9 @@ end
 
 CreateThread(function()
     -- Only if the load-time attempt above lost the race with a kora_lib restart.
-    if not seeded then pcall(seedFromCache) end
+    if not seeded then
+        pcall(seedFromCache)
+    end
 
     -- Covers the inverse startup order too: if kora_chat was already running,
     -- give it the saved composer position without waiting for the next layout
@@ -1932,7 +2279,9 @@ end
 ---a duplicate polling loop.
 ---@param settings table
 local function applyConfig(settings)
-    if type(settings) ~= 'table' then return end
+    if type(settings) ~= 'table' then
+        return
+    end
 
     local previousVehicleOnly = minimapVehicleOnly()
     Config.hud = type(settings.hud) == 'table' and settings.hud or Config.hud
@@ -1956,10 +2305,18 @@ local function applyConfig(settings)
 
     vitalsTask.interval = VITALS_INTERVAL
     playerTask.interval = PLAYER_INTERVAL
-    if vehicleTask then vehicleTask.interval = VEHICLE_INTERVAL end
-    if voiceTask then voiceTask.interval = VOICE_INTERVAL end
-    if minimapHealthTask then minimapHealthTask.interval = MINIMAP_INTERVAL end
-    if minimapVisibilityTask then minimapVisibilityTask.interval = MINIMAP_INTERVAL end
+    if vehicleTask then
+        vehicleTask.interval = VEHICLE_INTERVAL
+    end
+    if voiceTask then
+        voiceTask.interval = VOICE_INTERVAL
+    end
+    if minimapHealthTask then
+        minimapHealthTask.interval = MINIMAP_INTERVAL
+    end
+    if minimapVisibilityTask then
+        minimapVisibilityTask.interval = MINIMAP_INTERVAL
+    end
 
     local previousPlayerHidden = minimapPlayerHidden()
     local previousOnFoot = minimapOnFootForced()
@@ -1973,8 +2330,11 @@ local function applyConfig(settings)
     if previousMinimapMode ~= MINIMAP_MODE and MINIMAP_MODE == 'always' then
         minimapRelease()
     end
-    if previousPlayerHidden ~= minimapPlayerHidden() or previousVehicleOnly ~= minimapVehicleOnly()
-        or previousOnFoot ~= minimapOnFootForced() then
+    if
+        previousPlayerHidden ~= minimapPlayerHidden()
+        or previousVehicleOnly ~= minimapVehicleOnly()
+        or previousOnFoot ~= minimapOnFootForced()
+    then
         minimapChoiceChanged()
     end
 

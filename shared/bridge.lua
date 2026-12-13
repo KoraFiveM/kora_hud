@@ -3,7 +3,6 @@
 -- contract is written down in exactly one place, referenced by every adapter
 -- and by client/hud.lua, rather than only living implicitly in whichever
 -- adapter happens to be loaded.
---
 -- Swapping the stub (client/bridge/stub.lua) for a real QBCore/ESX/ox_core
 -- adapter later means: write a new client/bridge/<name>.lua that assigns the
 -- same HudBridge.getSnapshot (and optionally .onChange), change

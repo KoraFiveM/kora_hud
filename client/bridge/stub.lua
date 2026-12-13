@@ -8,13 +8,17 @@ HudBridge = HudBridge or {}
 -- Status effects enrich the standalone bridge when kora_lib provides them, but
 -- they must never make the HUD unavailable during a staggered kora_lib update.
 local function activeStatus()
-    local ok, status = pcall(function() return Kora.status.getActive() end)
-    if ok and type(status) == 'table' then return status end
+    local ok, status = pcall(function()
+        return Kora.status.getActive()
+    end)
+    if ok and type(status) == 'table' then
+        return status
+    end
     return {}
 end
 
 local state = {
-    job = { name = "unemployed", label = "Civilian", grade = 0, gradeLabel = "Civilian", onDuty = false },
+    job = { name = 'unemployed', label = 'Civilian', grade = 0, gradeLabel = 'Civilian', onDuty = false },
     gang = nil,
     cash = 500,
     bank = 5000,
@@ -63,15 +67,15 @@ end
 
 -- Manual-test commands, mirroring kora_lib-playground's command-driven style --
 -- dev convenience only.
-RegisterCommand("hudtest_cash", function(_, args)
+RegisterCommand('hudtest_cash', function(_, args)
     state.cash = tonumber(args[1]) or state.cash
 end, false)
 
-RegisterCommand("hudtest_bank", function(_, args)
+RegisterCommand('hudtest_bank', function(_, args)
     state.bank = tonumber(args[1]) or state.bank
 end, false)
 
-RegisterCommand("hudtest_stress", function(_, args)
+RegisterCommand('hudtest_stress', function(_, args)
     state.stress = math.max(0, math.min(100, tonumber(args[1]) or state.stress))
 end, false)
 
