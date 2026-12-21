@@ -17,8 +17,8 @@ local function boolean(default, options)
     return default
 end
 
--- Per-element toggles. Health, armour, and job/gang are NOT here -- they're
--- baseline "usual player data" rather than independently toggleable elements.
+-- Per-element toggles. Health and armour are NOT here -- they're baseline
+-- "usual player data" rather than independently toggleable elements.
 -- Dynamic mode can still suppress health/armour while they are neutral.
 Config.hud = {
     -- When enabled, radial gauges only appear while they differ from their
@@ -36,6 +36,8 @@ Config.hud = {
         stamina = true,
         stress = true,
         vehicle = true, -- speed/fuel/engine/headlights/seatbelt, shown only while in a vehicle
+        job = true, -- job label and duty dot
+        gang = true, -- gang label, shown only while the player has a gang
     },
 
     -- kora_lib's progress bar sits at the bottom centre in its own NUI frame,
