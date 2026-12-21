@@ -29,6 +29,10 @@ export interface HudConfigPayload {
         stamina: boolean
         stress: boolean
         vehicle: boolean
+        /** Job row (label and duty dot). Missing counts as true. */
+        job?: boolean
+        /** Gang row, when the player has a gang. Missing counts as true. */
+        gang?: boolean
     }
     /** Unit used by the vehicle speedometer. Missing payloads default to km/h. */
     speedUnit?: HudSpeedUnit

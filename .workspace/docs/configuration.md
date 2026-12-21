@@ -12,7 +12,7 @@ All options are in `config.lua`. Options marked **live** are registered with `ko
 | Option | Default | Notes |
 | --- | --- | --- |
 | `dynamic` | `false` | Hide gauges while at their neutral value (full health/stamina/hunger/thirst/fuel, empty armour/stress). |
-| `elements.mic` `cash` `bank` `hungerThirst` `stamina` `stress` `vehicle` | all `true` | Per-element switches. Health, armour, job and gang cannot be switched off (dynamic mode can still hide health/armour while neutral). Switching `stamina` or `vehicle` off also stops the matching subscription or sampling; `mic` stops voice sampling. |
+| `elements.mic` `cash` `bank` `hungerThirst` `stamina` `stress` `vehicle` `job` `gang` | all `true` | Per-element switches. `job` hides the job label and duty dot, `gang` the gang label (the panel disappears when both are off). Health and armour cannot be switched off (dynamic mode can still hide them while neutral). Switching `stamina` or `vehicle` off also stops the matching subscription or sampling; `mic` stops voice sampling. |
 | `avoidProgressBar` | `true` (live) | In a vehicle, lift the gauge row above a `kora_lib` progress bar. |
 | `avoidHarnessBar` | `false` (live) | Also lift above the race harness attach/remove bar. |
 | `money.scrollAccounts` | `true` | Show one account at a time. Only cycles when both `elements.cash` and `elements.bank` are on; otherwise the enabled account is shown permanently. |

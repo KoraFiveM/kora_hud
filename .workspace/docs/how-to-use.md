@@ -16,7 +16,7 @@ Splitting by how often a value changes — not by what it means — is deliberat
 // action: "kora_hud:config" — sent once, on resource (re)start / NUI remount.
 {
   dynamic: false,
-  elements: { mic: true, cash: true, bank: true, hungerThirst: true, stamina: true, stress: true, vehicle: true },
+  elements: { mic: true, cash: true, bank: true, hungerThirst: true, stamina: true, stress: true, vehicle: true, job: true, gang: true },
   speedUnit: "kmh",        // "kmh" | "mph"
   vitalsInterval: 150,     // ms — gauge CSS animation is timed to match this
   money: { scrollAccounts: true, scrollAccountsTime: 5000 },
@@ -75,7 +75,7 @@ Splitting by how often a value changes — not by what it means — is deliberat
 
 ## Config.hud — what players always see vs. what is toggleable
 
-- Health, armour and job/gang are **not** in `Config.hud.elements` — they are treated as baseline "usual player data", always rendered (though `Config.hud.dynamic` can still hide a neutral health/armour ring). The only per-element toggles are `elements.mic`, `.cash`, `.bank`, `.hungerThirst`, `.stamina`, `.stress`, `.vehicle` (speed/fuel/engine/headlights/seatbelt together, shown only in a vehicle). Turning an element off also stops kora_hud **subscribing to or sampling** it — e.g. `elements.stamina = false` means the highest-frequency kora_lib notification in the whole HUD is never even registered, and `elements.vehicle = false` means vehicle natives are never polled.
+- Health and armour are **not** in `Config.hud.elements` — they are treated as baseline "usual player data", always rendered (though `Config.hud.dynamic` can still hide a neutral health/armour ring). The per-element toggles are `elements.mic`, `.cash`, `.bank`, `.hungerThirst`, `.stamina`, `.stress`, `.vehicle` (speed/fuel/engine/headlights/seatbelt together, shown only in a vehicle), `.job` and `.gang`. Turning an element off also stops kora_hud **subscribing to or sampling** it — e.g. `elements.stamina = false` means the highest-frequency kora_lib notification in the whole HUD is never even registered, and `elements.vehicle = false` means vehicle natives are never polled.
 - `Config.hud.dynamic` (default `false`) — when `true`, radial gauges only render while they differ from their neutral value: full health/stamina/hunger/thirst/fuel and empty armour/stress are hidden. Non-gauge elements are unaffected. Defaults off so upgrading a server never silently hides gauges players are used to seeing.
 - `Config.hud.avoidProgressBar` (default `true`, live) / `Config.hud.avoidHarnessBar` (default `false`, live) — while a kora_lib progress bar (or the race-harness attach/remove bar) is showing in a vehicle, the gauge row lifts above it so neither one is covered.
 - `Config.hud.money` — `{ scrollAccounts = true, scrollAccountsTime = 5000 }`. Only alternates cash/bank display when **both** `elements.cash` and `elements.bank` are enabled; with only one enabled it is simply shown permanently.
