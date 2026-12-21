@@ -9,22 +9,18 @@
 -- widely deployed qb-hud/ps-hud square map; a runtime-built PNG texture is not:
 -- the radar reads the mask from the colour channels, so a mask that is white in
 -- RGB clips nothing.
---
 -- The rects are config (Config.hud.minimapLayout.shapes.<shape>.rects), left /
 -- bottom anchored and NOT scaled for the aspect ratio: the engine already lays
 -- out L/B components in a 16:9 space. Only x gets the ultrawide offset.
---
 -- Everything that touches natives runs on ONE worker (run / reconcile) and is
 -- the only caller of SetBigmapActive besides the stuck-bigmap guard and the
 -- resource-stop cleanup below. Every caller (poll, spawn, export, config
 -- change) just asks for a pass; requests that arrive during a pass coalesce
 -- into one more pass with the latest values, so there is exactly one bigmap
 -- refresh per change and never two overlapping toggles.
---
 -- With layout disabled or shape 'stock' nothing is touched (pure vanilla); if
 -- something was applied earlier it is undone cleanly. The same cleanup runs
 -- when this resource stops, so a txAdmin restart reverts and re-applies.
---
 -- Config.hud.minimapLayout is read at use time (kora_lib live config replaces
 -- Config.hud wholesale), so a change takes effect on the next poll.
 HudMinimap = {}
@@ -40,9 +36,15 @@ local FINE_KEY = { minimap = 'map', minimap_mask = 'mask', minimap_blur = 'blur'
 
 local function number(value, fallback, min, max)
     value = tonumber(value)
-    if not value or value ~= value then return fallback end
-    if value < min then return min end
-    if value > max then return max end
+    if not value or value ~= value then
+        return fallback
+    end
+    if value < min then
+        return min
+    end
+    if value > max then
+        return max
+    end
     return value
 end
 
@@ -55,21 +57,27 @@ end
 ---The layout config, or nil while the layout is disabled.
 local function settings()
     local cfg = layoutConfig()
-    if not cfg or cfg.enabled ~= true then return nil end
+    if not cfg or cfg.enabled ~= true then
+        return nil
+    end
     return cfg
 end
 
 ---Square is the default shape; 'circle' and 'stock' are the other two.
 local function shapeName(cfg)
     local shape = type(cfg) == 'table' and cfg.shape
-    if shape == 'circle' or shape == 'stock' then return shape end
+    if shape == 'circle' or shape == 'stock' then
+        return shape
+    end
     return 'square'
 end
 
 local function shapeDef(cfg, shape)
     local shapes = type(cfg) == 'table' and cfg.shapes
     local def = type(shapes) == 'table' and shapes[shape]
-    if type(def) ~= 'table' or type(def.rects) ~= 'table' then return nil end
+    if type(def) ~= 'table' or type(def.rects) ~= 'table' then
+        return nil
+    end
     return def
 end
 
@@ -78,10 +86,14 @@ end
 local function screen()
     local ok, w, h = pcall(GetActiveScreenResolution)
     w, h = tonumber(w), tonumber(h)
-    if ok and w and h and w > 0 and h > 0 then return w / h, w, h end
+    if ok and w and h and w > 0 and h > 0 then
+        return w / h, w, h
+    end
     local okAspect, aspect = pcall(GetAspectRatio, false)
     aspect = tonumber(aspect)
-    if okAspect and aspect and aspect > 0 then return aspect end
+    if okAspect and aspect and aspect > 0 then
+        return aspect
+    end
     return REFERENCE_ASPECT
 end
 
@@ -96,7 +108,9 @@ function HudMinimap.aspectOffset(aspect, cfg)
     local o = type(cfg) == 'table' and cfg.aspectOffset
     o = type(o) == 'table' and o or {}
     local tolerance = number(o.tolerance, 0.0, 0.0, 0.5)
-    if aspect <= REFERENCE_ASPECT + tolerance then return 0.0 end
+    if aspect <= REFERENCE_ASPECT + tolerance then
+        return 0.0
+    end
     return (REFERENCE_ASPECT - aspect) / number(o.divisor, 3.6, 0.1, 100.0) + number(o.bias, -0.008, -1.0, 1.0)
 end
 
@@ -108,7 +122,9 @@ end
 ---@return number k in (0, 1]
 function HudMinimap.compression(aspect)
     aspect = number(aspect, REFERENCE_ASPECT, 1.0, 10.0)
-    if aspect > REFERENCE_ASPECT then return REFERENCE_ASPECT / aspect end
+    if aspect > REFERENCE_ASPECT then
+        return REFERENCE_ASPECT / aspect
+    end
     return 1.0
 end
 
@@ -119,10 +135,14 @@ local playerLayout
 
 ---Sanitised copy of a player layout, or nil for "no change from the server".
 local function cleanPlayer(layout)
-    if type(layout) ~= 'table' then return nil end
+    if type(layout) ~= 'table' then
+        return nil
+    end
     local x, y = number(layout.x, 0.0, -1.0, 1.0), number(layout.y, 0.0, -1.0, 1.0)
     local scale = number(layout.scale, 1.0, 0.6, 1.6)
-    if x == 0 and y == 0 and scale == 1 then return nil end
+    if x == 0 and y == 0 and scale == 1 then
+        return nil
+    end
     return { x = x, y = y, scale = scale }
 end
 
@@ -130,7 +150,9 @@ end
 ---bottom-left corner (native y IS the bottom edge for 'B' alignment), then
 ---move by the dragged screen offset converted into L/B units.
 local function applyPlayer(out, player, aspect)
-    if not player then return out end
+    if not player then
+        return out
+    end
     local k = HudMinimap.compression(aspect)
     local ax, ay = out.minimap.x, out.minimap.y
     local dx, dy, s = player.x / k, player.y, player.scale
@@ -155,7 +177,9 @@ function HudMinimap.layout(aspect, safezone, cfg, player)
     cfg = type(cfg) == 'table' and cfg or {}
     local shape = shapeName(cfg)
     local def = shapeDef(cfg, shape)
-    if not def then return nil end
+    if not def then
+        return nil
+    end
     -- 'stock' is the vanilla rects exactly: used to put the stock layout back.
     local stock = shape == 'stock'
 
@@ -174,10 +198,14 @@ function HudMinimap.layout(aspect, safezone, cfg, player)
     local out = {}
     for _, name in ipairs(HudMinimap.COMPONENTS) do
         local base = def.rects[name]
-        if type(base) ~= 'table' then return nil end
+        if type(base) ~= 'table' then
+            return nil
+        end
         local x, y = number(base.x, nil, -1.0, 1.0), number(base.y, nil, -1.0, 1.0)
         local w, h = number(base.w, nil, 0.0, 1.0), number(base.h, nil, 0.0, 1.0)
-        if not (x and y and w and h and w > 0 and h > 0) then return nil end
+        if not (x and y and w and h and w > 0 and h > 0) then
+            return nil
+        end
         local own = fine[FINE_KEY[name]]
         own = type(own) == 'table' and own or {}
         out[name] = {
@@ -187,7 +215,9 @@ function HudMinimap.layout(aspect, safezone, cfg, player)
             h = h * scale,
         }
     end
-    if stock then return out end
+    if stock then
+        return out
+    end
     return applyPlayer(out, cleanPlayer(player), aspect)
 end
 
@@ -201,13 +231,17 @@ end
 function HudMinimap.screenRect(rect, aspect, safezone)
     if not rect then
         local cfg = layoutConfig()
-        if not cfg or cfg.enabled ~= true then cfg = { shape = 'stock', shapes = cfg and cfg.shapes } end
+        if not cfg or cfg.enabled ~= true then
+            cfg = { shape = 'stock', shapes = cfg and cfg.shapes }
+        end
         local rects
         if cfg.shapes then
             rects = HudMinimap.layout(aspect or (screen()), 1.0, cfg)
         end
         rect = rects and rects.minimap
-        if not rect then return nil end
+        if not rect then
+            return nil
+        end
     end
     aspect = aspect or (screen())
     local zone = safezone
@@ -228,7 +262,9 @@ function HudMinimap.screenRect(rect, aspect, safezone)
 end
 
 local function now()
-    if type(GetGameTimer) == 'function' then return GetGameTimer() end
+    if type(GetGameTimer) == 'function' then
+        return GetGameTimer()
+    end
     return 0
 end
 
@@ -254,7 +290,9 @@ local bigmapSeen = 0
 ---The safezone only matters when safezoneCompensation is used; otherwise the
 ---native is not even read.
 local function safezoneFor(cfg)
-    if (tonumber(cfg.safezoneCompensation) or 0) == 0 then return 1.0 end
+    if (tonumber(cfg.safezoneCompensation) or 0) == 0 then
+        return 1.0
+    end
     local ok, zone = pcall(GetSafeZoneSize)
     return ok and tonumber(zone) or 1.0
 end
@@ -266,27 +304,43 @@ end
 local MAX_DEPTH = 8
 
 local function copyValue(value, depth)
-    if type(value) ~= 'table' or depth >= MAX_DEPTH then return value end
+    if type(value) ~= 'table' or depth >= MAX_DEPTH then
+        return value
+    end
     local out = {}
-    for k, v in pairs(value) do out[k] = copyValue(v, depth + 1) end
+    for k, v in pairs(value) do
+        out[k] = copyValue(v, depth + 1)
+    end
     return out
 end
 
 local function sameValue(a, b, depth)
-    if a == b then return true end
-    if a ~= a and b ~= b then return true end -- NaN
-    if type(a) ~= 'table' or type(b) ~= 'table' or depth >= MAX_DEPTH then return false end
+    if a == b then
+        return true
+    end
+    if a ~= a and b ~= b then
+        return true
+    end -- NaN
+    if type(a) ~= 'table' or type(b) ~= 'table' or depth >= MAX_DEPTH then
+        return false
+    end
     for k, v in pairs(a) do
-        if not sameValue(v, b[k], depth + 1) then return false end
+        if not sameValue(v, b[k], depth + 1) then
+            return false
+        end
     end
     for k in pairs(b) do
-        if a[k] == nil then return false end
+        if a[k] == nil then
+            return false
+        end
     end
     return true
 end
 
 local function near(a, b, eps)
-    if a == b then return true end
+    if a == b then
+        return true
+    end
     return type(a) == 'number' and type(b) == 'number' and math.abs(a - b) < eps
 end
 
@@ -294,8 +348,14 @@ end
 local function snapshotChanged(snap, cfg)
     local aspect, w, h = screen()
     local safezone = safezoneFor(cfg)
-    if snap and snap.w == w and snap.h == h and near(snap.aspect, aspect, 5e-6)
-        and near(snap.safezone, safezone, 5e-5) and sameValue(cfg, snap.cfg, 0) then
+    if
+        snap
+        and snap.w == w
+        and snap.h == h
+        and near(snap.aspect, aspect, 5e-6)
+        and near(snap.safezone, safezone, 5e-5)
+        and sameValue(cfg, snap.cfg, 0)
+    then
         return false, snap
     end
     return true, { w = w, h = h, aspect = aspect, safezone = safezone, cfg = copyValue(cfg, 0) }
@@ -307,14 +367,23 @@ end
 local function radarReady(scaleform)
     if type(PlayerPedId) == 'function' then
         local ped = PlayerPedId()
-        if not ped or ped == 0 then return false end
-        if type(DoesEntityExist) == 'function' and not DoesEntityExist(ped) then return false end
+        if not ped or ped == 0 then
+            return false
+        end
+        if type(DoesEntityExist) == 'function' and not DoesEntityExist(ped) then
+            return false
+        end
     end
-    if type(NetworkIsPlayerActive) == 'function' and type(PlayerId) == 'function'
-        and not NetworkIsPlayerActive(PlayerId()) then
+    if
+        type(NetworkIsPlayerActive) == 'function'
+        and type(PlayerId) == 'function'
+        and not NetworkIsPlayerActive(PlayerId())
+    then
         return false
     end
-    if type(GetIsLoadingScreenActive) == 'function' and GetIsLoadingScreenActive() then return false end
+    if type(GetIsLoadingScreenActive) == 'function' and GetIsLoadingScreenActive() then
+        return false
+    end
     if scaleform and type(HasScaleformMovieLoaded) == 'function' and not HasScaleformMovieLoaded(scaleform) then
         return false
     end
@@ -324,12 +393,16 @@ end
 -- Waits (bounded) for the radar before the first apply, then lets it settle
 -- once, instead of applying blindly at resource start.
 local function waitUntilReady(cfg)
-    if settled then return end
+    if settled then
+        return
+    end
     local okRequest, handle = pcall(RequestScaleformMovie, 'minimap')
     local deadline = now() + number(cfg.readyTimeoutMs, 30000, 0, 600000)
     while now() < deadline do
         local ok, ready = pcall(radarReady, okRequest and handle or nil)
-        if ok and ready then break end
+        if ok and ready then
+            break
+        end
         Wait(100)
     end
     Wait(number(cfg.readySettleMs, 2000, 0, 60000))
@@ -341,7 +414,9 @@ local function loadDict(dict, timeoutMs)
     RequestStreamedTextureDict(dict, false)
     local deadline = now() + timeoutMs
     while not HasStreamedTextureDictLoaded(dict) do
-        if now() >= deadline then return false end
+        if now() >= deadline then
+            return false
+        end
         Wait(0)
     end
     return true
@@ -356,9 +431,15 @@ end
 
 ---Removes the mask replacement, keeping `keepDict` streamed when it is reused.
 local function removeTextures(applied, keepDict)
-    if not applied.dict then return end
-    for _, target in ipairs(MASK_TARGETS) do RemoveReplaceTexture(MASK_TXD, target) end
-    if applied.dict ~= keepDict then SetStreamedTextureDictAsNoLongerNeeded(applied.dict) end
+    if not applied.dict then
+        return
+    end
+    for _, target in ipairs(MASK_TARGETS) do
+        RemoveReplaceTexture(MASK_TXD, target)
+    end
+    if applied.dict ~= keepDict then
+        SetStreamedTextureDictAsNoLongerNeeded(applied.dict)
+    end
     applied.dict = nil
 end
 
@@ -366,14 +447,18 @@ end
 ---true when there was something to undo.
 local function undoAll()
     local applied = state.applied
-    if not applied then return false end
+    if not applied then
+        return false
+    end
     state.applied = nil
     local cfg = layoutConfig()
     local stock = cfg and shapeDef(cfg, 'stock')
     pcall(removeTextures, applied, nil)
     pcall(SetMinimapClipType, stock and number(stock.clipType, 0, 0, 3) or 0)
     local rects = cfg and HudMinimap.layout(REFERENCE_ASPECT, 1.0, { shape = 'stock', shapes = cfg.shapes })
-    if rects then pcall(place, rects) end
+    if rects then
+        pcall(place, rects)
+    end
     return true
 end
 
@@ -386,23 +471,31 @@ local function refreshBigmap(cfg)
     end)
     pcall(SetBigmapActive, false, false)
     refreshing = false
-    if not ok then warn('bigmap refresh failed: ' .. tostring(err)) end
+    if not ok then
+        warn('bigmap refresh failed: ' .. tostring(err))
+    end
 end
 
 ---The state the current config asks for, or nil for stock / invalid.
 local function desired(cfg)
     local shape = shapeName(cfg)
-    if shape == 'stock' then return nil end
+    if shape == 'stock' then
+        return nil
+    end
     local def = shapeDef(cfg, shape)
     local rects = def and HudMinimap.layout((screen()), safezoneFor(cfg), cfg, playerLayout)
-    if not rects then return nil, 'shape "' .. shape .. '" has no valid rects in Config.hud.minimapLayout.shapes, keeping the stock minimap' end
+    if not rects then
+        return nil,
+            'shape "' .. shape .. '" has no valid rects in Config.hud.minimapLayout.shapes, keeping the stock minimap'
+    end
     local want = { shape = shape, rects = rects, clipType = number(def.clipType, shape == 'circle' and 1 or 0, 0, 3) }
     if shape == 'square' then
         if type(cfg.textureDict) ~= 'string' or cfg.textureDict == '' then
             return nil, 'shape "square" needs Config.hud.minimapLayout.textureDict, keeping the stock minimap'
         end
         want.dict = cfg.textureDict
-        want.texture = type(cfg.maskTexture) == 'string' and cfg.maskTexture ~= '' and cfg.maskTexture or MASK_TARGETS[1]
+        want.texture = type(cfg.maskTexture) == 'string' and cfg.maskTexture ~= '' and cfg.maskTexture
+            or MASK_TARGETS[1]
         want.timeout = number(cfg.dictTimeoutMs, 5000, 0, 120000)
     end
     return want
@@ -410,14 +503,20 @@ end
 
 local function applyWanted(want)
     if want.dict and not loadDict(want.dict, want.timeout) then
-        return false, string.format('texture dictionary "%s" did not stream in within %d ms (is stream/ started?), keeping the stock minimap',
-            want.dict, want.timeout)
+        return false,
+            string.format(
+                'texture dictionary "%s" did not stream in within %d ms (is stream/ started?), keeping the stock minimap',
+                want.dict,
+                want.timeout
+            )
     end
     state.applied = state.applied or {}
     removeTextures(state.applied, want.dict)
     SetMinimapClipType(want.clipType)
     if want.dict then
-        for _, target in ipairs(MASK_TARGETS) do AddReplaceTexture(MASK_TXD, target, want.dict, want.texture) end
+        for _, target in ipairs(MASK_TARGETS) do
+            AddReplaceTexture(MASK_TXD, target, want.dict, want.texture)
+        end
         state.applied.dict = want.dict
     end
     place(want.rects)
@@ -442,17 +541,25 @@ local function reconcile()
         cfg = settings() -- live config: use what is current after the wait
     end
     local want, problem
-    if cfg then want, problem = desired(cfg) end
+    if cfg then
+        want, problem = desired(cfg)
+    end
     committed = true
     if not want then
-        if problem then markFailed(cfg, problem) end
-        if undoAll() then refreshBigmap(cfg) end
+        if problem then
+            markFailed(cfg, problem)
+        end
+        if undoAll() then
+            refreshBigmap(cfg)
+        end
         return
     end
     local ok, why = applyWanted(want)
     if not ok then
         markFailed(cfg, why)
-        if undoAll() then refreshBigmap(cfg) end
+        if undoAll() then
+            refreshBigmap(cfg)
+        end
         return
     end
     failed, failures = false, 0
@@ -476,11 +583,15 @@ local function run()
 end
 
 local function schedule()
-    if stopped then return end
+    if stopped then
+        return
+    end
     -- One pass at a time: a request that arrives mid-pass runs once more with
     -- the latest values when the current one finishes.
     if running then
-        if committed then pending = true end
+        if committed then
+            pending = true
+        end
         return
     end
     running = true
@@ -497,14 +608,20 @@ function HudMinimap.apply(force)
     local cfg = settings()
     if not cfg then
         lastKey = nil
-        if state.applied then schedule() end
+        if state.applied then
+            schedule()
+        end
         return false
     end
     local active = shapeName(cfg) ~= 'stock'
     local changed, snap = snapshotChanged(lastKey, cfg)
-    if not force and not changed then return active end
+    if not force and not changed then
+        return active
+    end
     lastKey = snap
-    if active or state.applied then schedule() end
+    if active or state.applied then
+        schedule()
+    end
     return active
 end
 
@@ -520,10 +637,17 @@ end
 ---@param layout table|nil { x, y, scale }
 function HudMinimap.setPlayerLayout(layout)
     local nextLayout = cleanPlayer(layout)
-    local same = (nextLayout == nil and playerLayout == nil) or (nextLayout and playerLayout
-        and near(nextLayout.x, playerLayout.x, 1e-6) and near(nextLayout.y, playerLayout.y, 1e-6)
-        and near(nextLayout.scale, playerLayout.scale, 1e-6))
-    if same then return end
+    local same = (nextLayout == nil and playerLayout == nil)
+        or (
+            nextLayout
+            and playerLayout
+            and near(nextLayout.x, playerLayout.x, 1e-6)
+            and near(nextLayout.y, playerLayout.y, 1e-6)
+            and near(nextLayout.scale, playerLayout.scale, 1e-6)
+        )
+    if same then
+        return
+    end
     playerLayout = nextLayout
     HudMinimap.apply(true)
 end
@@ -596,12 +720,18 @@ end)
 -- bigmap toggle here (a Wait would be cut off by the stop); the new instance's
 -- first apply does the refresh.
 AddEventHandler('onResourceStop', function(resource)
-    if resource ~= GetCurrentResourceName() then return end
+    if resource ~= GetCurrentResourceName() then
+        return
+    end
     stopped = true
     local touched = state.applied ~= nil or refreshing
     undoAll()
-    if requestedDict then pcall(SetStreamedTextureDictAsNoLongerNeeded, requestedDict) end
-    if touched then pcall(SetBigmapActive, false, false) end
+    if requestedDict then
+        pcall(SetStreamedTextureDictAsNoLongerNeeded, requestedDict)
+    end
+    if touched then
+        pcall(SetBigmapActive, false, false)
+    end
     refreshing = false
 end)
 
@@ -616,7 +746,9 @@ local function poll()
     end
     HudMinimap.apply()
     cfg = settings()
-    if cfg then guard(cfg) end
+    if cfg then
+        guard(cfg)
+    end
 end
 
 CreateThread(function()

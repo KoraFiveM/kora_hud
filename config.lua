@@ -11,7 +11,9 @@ local configNumber = Kora and Kora.config and Kora.config.number
 -- default. Replaces the old `configBoolean and configBoolean(x, ...) or true`,
 -- whose trailing `or true` made a `false` default impossible to express.
 local function boolean(default, options)
-    if configBoolean then return configBoolean(default, options) end
+    if configBoolean then
+        return configBoolean(default, options)
+    end
     return default
 end
 
@@ -27,13 +29,13 @@ Config.hud = {
     -- server.
     dynamic = false,
     elements = {
-        mic          = true,
-        cash         = true,
-        bank         = true,
+        mic = true,
+        cash = true,
+        bank = true,
         hungerThirst = true,
-        stamina      = true,
-        stress       = true,
-        vehicle      = true, -- speed/fuel/engine/headlights/seatbelt, shown only while in a vehicle
+        stamina = true,
+        stress = true,
+        vehicle = true, -- speed/fuel/engine/headlights/seatbelt, shown only while in a vehicle
     },
 
     -- kora_lib's progress bar sits at the bottom centre in its own NUI frame,
@@ -100,7 +102,7 @@ Config.hud = {
         -- survives reconnects. When false the choice lasts until relog/restart.
         remember = boolean(true, {
             label = 'Remember minimap choice',
-            description = 'Saves each player\'s minimap on/off choice on their own machine so it survives reconnects.',
+            description = "Saves each player's minimap on/off choice on their own machine so it survives reconnects.",
             live = true,
         }),
         -- What a player with no saved choice sees: true = the minimap follows
@@ -179,13 +181,11 @@ Config.hud = {
     -- rotating map tiles are clipped to a square instead of spilling out of the
     -- border. This is the same technique the widely used qb-hud/ps-hud square
     -- map relies on, with the same rect values (below).
-    --
     -- Widths and heights are NOT scaled for the aspect ratio: the engine already
     -- lays out left/bottom-anchored components in a 16:9 space, so scaling them
     -- again would double-correct. Only the x position gets the small ultrawide
     -- offset (`aspectOffset`). The engine also already applies the safezone to
     -- L/B anchors, so no safezone compensation is applied by default.
-    --
     -- Natives only re-read the component rects and masks on a bigmap toggle, so
     -- after every change one SetBigmapActive(true) -> wait -> (false) refresh is
     -- done from a single owner in client/minimap.lua. Read live (apart from the
@@ -254,17 +254,17 @@ Config.hud = {
             square = {
                 clipType = 0,
                 rects = {
-                    minimap      = { x = 0.0,   y = -0.047, w = 0.1638, h = 0.183 },
-                    minimap_mask = { x = 0.0,   y = 0.0,    w = 0.128,  h = 0.20 },
-                    minimap_blur = { x = -0.01, y = 0.025,  w = 0.262,  h = 0.300 },
+                    minimap = { x = 0.0, y = -0.047, w = 0.1638, h = 0.183 },
+                    minimap_mask = { x = 0.0, y = 0.0, w = 0.128, h = 0.20 },
+                    minimap_blur = { x = -0.01, y = 0.025, w = 0.262, h = 0.300 },
                 },
             },
             circle = {
                 clipType = 1,
                 rects = {
-                    minimap      = { x = -0.0100, y = -0.030, w = 0.180, h = 0.258 },
-                    minimap_mask = { x = 0.200,   y = 0.0,    w = 0.065, h = 0.20 },
-                    minimap_blur = { x = -0.00,   y = 0.015,  w = 0.252, h = 0.338 },
+                    minimap = { x = -0.0100, y = -0.030, w = 0.180, h = 0.258 },
+                    minimap_mask = { x = 0.200, y = 0.0, w = 0.065, h = 0.20 },
+                    minimap_blur = { x = -0.00, y = 0.015, w = 0.252, h = 0.338 },
                 },
             },
             -- The vanilla 16:9 rects and clip type. Only used to put the stock
@@ -273,9 +273,9 @@ Config.hud = {
             stock = {
                 clipType = 0,
                 rects = {
-                    minimap      = { x = -0.0045, y = 0.002, w = 0.150, h = 0.188 },
-                    minimap_mask = { x = 0.020,   y = 0.032, w = 0.111, h = 0.159 },
-                    minimap_blur = { x = -0.03,   y = 0.022, w = 0.266, h = 0.237 },
+                    minimap = { x = -0.0045, y = 0.002, w = 0.150, h = 0.188 },
+                    minimap_mask = { x = 0.020, y = 0.032, w = 0.111, h = 0.159 },
+                    minimap_blur = { x = -0.03, y = 0.022, w = 0.266, h = 0.237 },
                 },
             },
         },
@@ -285,33 +285,49 @@ Config.hud = {
         x = configNumber and configNumber(0.0, {
             label = 'Minimap X offset',
             description = 'Added to the x of the whole minimap as a fraction of the screen width.',
-            min = -0.5, max = 0.5, step = 0.001, live = true,
+            min = -0.5,
+            max = 0.5,
+            step = 0.001,
+            live = true,
         }) or 0.0,
-        y = configNumber and configNumber(0.0, {
-            label = 'Minimap Y offset',
-            description = 'Added to the y of the whole minimap (bottom-anchored) as a fraction of the screen height.',
-            min = -0.5, max = 0.5, step = 0.001, live = true,
-        }) or 0.0,
+        y = configNumber
+                and configNumber(0.0, {
+                    label = 'Minimap Y offset',
+                    description = 'Added to the y of the whole minimap (bottom-anchored) as a fraction of the screen height.',
+                    min = -0.5,
+                    max = 0.5,
+                    step = 0.001,
+                    live = true,
+                })
+            or 0.0,
         -- Size multiplier for map, mask and border together. Default 1.0.
         scale = configNumber and configNumber(1.0, {
             label = 'Minimap size scale',
             description = 'Scales the minimap, its mask and its border together; 1.0 is the shipped size.',
-            min = 0.5, max = 2.0, step = 0.01, live = true,
+            min = 0.5,
+            max = 2.0,
+            step = 0.01,
+            live = true,
         }) or 1.0,
         -- Extra safezone compensation. The engine already applies the safezone
         -- to left/bottom anchors, so this stays 0 (correcting it would double
         -- up); only raise it if the map drifts from its border at small
         -- safezone sizes on your build.
-        safezoneCompensation = configNumber and configNumber(0.0, {
-            label = 'Safezone compensation',
-            description = 'Cancels this fraction of the GTA safezone margin for the minimap. Leave at 0 unless the map drifts from its border when the safezone slider is lowered.',
-            min = 0.0, max = 2.0, step = 0.05, live = true,
-            advanced = true,
-        }) or 0.0,
+        safezoneCompensation = configNumber
+                and configNumber(0.0, {
+                    label = 'Safezone compensation',
+                    description = 'Cancels this fraction of the GTA safezone margin for the minimap. Leave at 0 unless the map drifts from its border when the safezone slider is lowered.',
+                    min = 0.0,
+                    max = 2.0,
+                    step = 0.05,
+                    live = true,
+                    advanced = true,
+                })
+            or 0.0,
         -- Fine offsets for one component, to correct a single layer that is a
         -- hair off on your setup (screen fractions).
         offsets = {
-            map  = { x = 0.0, y = 0.0 },
+            map = { x = 0.0, y = 0.0 },
             mask = { x = 0.0, y = 0.0 },
             blur = { x = 0.0, y = 0.0 },
         },
@@ -320,23 +336,27 @@ Config.hud = {
     -- Unit used by the vehicle speedometer.
     --   'kmh' -- kilometres per hour
     --   'mph' -- miles per hour
-    speedUnit = configEnum and configEnum('kmh', {
-        label = 'Speed unit',
-        description = 'Selects the unit displayed by the live vehicle speedometer. Kilometres per hour uses the game speed multiplied by 3.6, while miles per hour uses 2.236936; saving updates the active HUD immediately.',
-        options = { 'kmh', 'mph' },
-        live = true,
-    }) or 'kmh',
+    speedUnit = configEnum
+            and configEnum('kmh', {
+                label = 'Speed unit',
+                description = 'Selects the unit displayed by the live vehicle speedometer. Kilometres per hour uses the game speed multiplied by 3.6, while miles per hour uses 2.236936; saving updates the active HUD immediately.',
+                options = { 'kmh', 'mph' },
+                live = true,
+            })
+        or 'kmh',
 
     -- Default shape of the status gauges (health, armour, stamina, hunger,
     -- thirst, stress and the vehicle fuel gauge). Players can pick their own
     -- in /ui > Gauges > Shape; this is what they get until they do.
     --   'circle' | 'square' | 'hexagon' | 'triangle' | 'diamond' | 'bar'
-    gaugeShape = configEnum and configEnum('circle', {
-        label = 'Default gauge shape',
-        description = 'Sets the shape of the status gauges for players who have not chosen their own in the /ui editor. Bar shows a horizontal fill bar beside the icon instead of an outline.',
-        options = { 'circle', 'square', 'hexagon', 'triangle', 'diamond', 'bar' },
-        live = true,
-    }) or 'circle',
+    gaugeShape = configEnum
+            and configEnum('circle', {
+                label = 'Default gauge shape',
+                description = 'Sets the shape of the status gauges for players who have not chosen their own in the /ui editor. Bar shows a horizontal fill bar beside the icon instead of an outline.',
+                options = { 'circle', 'square', 'hexagon', 'triangle', 'diamond', 'bar' },
+                live = true,
+            })
+        or 'circle',
 }
 
 -- Per-player HUD layout. Each section can be dragged to a new position and the
@@ -404,33 +424,42 @@ Config.seatbelt = {
     --   'attached' -- shown only while a harness is attached
     --   'always'   -- also a dimmed icon while no harness is attached
     --   'off'      -- never shown
-    harnessIcon = configEnum and configEnum('attached', {
-        label = 'Race harness icon',
-        description = 'Shows a race harness icon next to the seatbelt icon in the vehicle HUD: only while attached, always (dimmed when not attached), or never.',
-        options = { 'attached', 'always', 'off' },
-        live = true,
-    }) or 'attached',
+    harnessIcon = configEnum
+            and configEnum('attached', {
+                label = 'Race harness icon',
+                description = 'Shows a race harness icon next to the seatbelt icon in the vehicle HUD: only while attached, always (dimmed when not attached), or never.',
+                options = { 'attached', 'always', 'off' },
+                live = true,
+            })
+        or 'attached',
     sound = {
         enabled = boolean(true, {
             label = 'Seatbelt sounds',
             description = 'Plays a buckle sound when the seatbelt goes on and a different unbuckle sound when it comes off, for the local player only. Turn off on servers that already play their own seatbelt audio.',
             live = true,
         }),
-        volume = configNumber and configNumber(0.5, {
-            label = 'Seatbelt sound volume',
-            description = 'Volume of the buckle and unbuckle sounds from 0.0 (silent) to 1.0 (full). Only applies to the bundled NUI sounds; native frontend sounds cannot be scaled.',
-            min = 0.0, max = 1.0, step = 0.05, live = true,
-        }) or 0.5,
+        volume = configNumber
+                and configNumber(0.5, {
+                    label = 'Seatbelt sound volume',
+                    description = 'Volume of the buckle and unbuckle sounds from 0.0 (silent) to 1.0 (full). Only applies to the bundled NUI sounds; native frontend sounds cannot be scaled.',
+                    min = 0.0,
+                    max = 1.0,
+                    step = 0.05,
+                    live = true,
+                })
+            or 0.5,
         -- 'nui'    -- play the bundled files below from the HUD page. Needs no
         --             other resource and honours `volume`.
         -- 'native' -- GTA frontend sounds (PlaySoundFrontend), fixed volume. Use if
         --             the NUI audio is unavailable on a client.
-        backend = configEnum and configEnum('nui', {
-            label = 'Seatbelt sound backend',
-            description = 'Chooses how seatbelt sounds are played. NUI plays the bundled audio files at the configured volume; native uses GTA frontend sounds at a fixed volume.',
-            options = { 'nui', 'native' },
-            live = true,
-        }) or 'nui',
+        backend = configEnum
+                and configEnum('nui', {
+                    label = 'Seatbelt sound backend',
+                    description = 'Chooses how seatbelt sounds are played. NUI plays the bundled audio files at the configured volume; native uses GTA frontend sounds at a fixed volume.',
+                    options = { 'nui', 'native' },
+                    live = true,
+                })
+            or 'nui',
         -- File names inside web/build/sounds (source: web/public/sounds). Any
         -- file you add there must also be listed in fxmanifest.lua `files`.
         buckleFile = 'seatbelt_buckle.wav',
@@ -449,16 +478,16 @@ Config.bridge = {
     -- must satisfy). Swapping in a real framework later means writing a new
     -- client/bridge/<adapter>.lua and changing this value plus the
     -- fxmanifest.lua script list; client/hud.lua itself never changes.
-    adapter = "kora_core",
+    adapter = 'kora_core',
 }
 
 Config.voice = {
-    enabled  = true,        -- master toggle for the mic indicator element
+    enabled = true, -- master toggle for the mic indicator element
     -- Resource that describes the current proximity mode through
     -- getTalkingMode() -> { index, name, label, range }. kora_voice exposes this
     -- directly; a replacement voice resource can implement the same small
     -- presentation-only contract without coupling the HUD to its internals.
-    resource = "kora_voice",
+    resource = 'kora_voice',
     -- Mic state is a boolean with no change notification of its own, so it is
     -- the one input the HUD genuinely has to sample. 200ms is imperceptible
     -- on an indicator that only ever flips between two icons, and the sampler
@@ -479,42 +508,61 @@ Config.poll = {
     -- continuously (every 100ms kora_lib cache tick for the whole length of a
     -- sprint), so this is the cadence that decides the resource's cost while
     -- the player is moving.
-    --
     -- This value is forwarded to the NUI, which sets its gauge animation to
     -- match, so the rings interpolate exactly between samples rather than
     -- stepping. That makes this a pure cost knob: raising it cuts the message
     -- rate and the visible result is identical. What it does trade is the
     -- worst-case age of a value -- and only for a SECOND change inside one
     -- interval, since the first of any burst is sent on the frame it happens.
-    vitalsInterval  = configInteger and configInteger(150, {
-        label = 'Vitals update interval',
-        description = 'Sets the minimum interval, in milliseconds, between burst updates for health, armour, stamina, and voice state. The first change is immediate; later changes inside the interval are coalesced to reduce NUI traffic.',
-        min = 50, max = 5000, step = 50, live = true,
-    }) or 150,
+    vitalsInterval = configInteger
+            and configInteger(150, {
+                label = 'Vitals update interval',
+                description = 'Sets the minimum interval, in milliseconds, between burst updates for health, armour, stamina, and voice state. The first change is immediate; later changes inside the interval are coalesced to reduce NUI traffic.',
+                min = 50,
+                max = 5000,
+                step = 50,
+                live = true,
+            })
+        or 150,
 
     -- Job/gang/cash/bank/hunger/thirst/stress/status. These are event-driven
     -- (the kora_core adapter pushes off kora_core's delta stream), so this interval
     -- only ever collapses a burst -- e.g. a full resync firing the adapter's
     -- money/job/gang/metadata subscriptions back-to-back within one frame.
-    playerInterval  = configInteger and configInteger(100, {
-        label = 'Player update interval',
-        description = 'Sets the minimum interval, in milliseconds, used to coalesce bursts of event-driven job, gang, money, hunger, thirst, stress, and status updates before they reach the HUD.',
-        min = 50, max = 5000, step = 50, live = true,
-    }) or 100,
+    playerInterval = configInteger
+            and configInteger(100, {
+                label = 'Player update interval',
+                description = 'Sets the minimum interval, in milliseconds, used to coalesce bursts of event-driven job, gang, money, hunger, thirst, stress, and status updates before they reach the HUD.',
+                min = 50,
+                max = 5000,
+                step = 50,
+                live = true,
+            })
+        or 100,
 
     -- Four updates per second keeps the numeric speedometer responsive without
     -- making vehicle natives and Lua-to-NUI messages a hot 10Hz path.
-    vehicleInterval = configInteger and configInteger(250, {
-        label = 'Vehicle update interval',
-        description = 'Sets the minimum interval, in milliseconds, between speed, fuel, engine, and headlight refreshes while the player is in a vehicle. Lower values feel more immediate but increase native and NUI work.',
-        min = 50, max = 5000, step = 50, live = true,
-    }) or 250, -- ms between speed/fuel/engine/headlight refreshes while in a vehicle
+    vehicleInterval = configInteger
+            and configInteger(250, {
+                label = 'Vehicle update interval',
+                description = 'Sets the minimum interval, in milliseconds, between speed, fuel, engine, and headlight refreshes while the player is in a vehicle. Lower values feel more immediate but increase native and NUI work.',
+                min = 50,
+                max = 5000,
+                step = 50,
+                live = true,
+            })
+        or 250, -- ms between speed/fuel/engine/headlight refreshes while in a vehicle
 
-    bridgeInterval  = configInteger and configInteger(500, {
-        label = 'Bridge update interval',
-        description = 'Sets the minimum interval, in milliseconds, between framework bridge snapshots for job, gang, money, and related player data. These values do not need per-frame polling, so larger values reduce background work.',
-        min = 50, max = 10000, step = 50, live = true,
-    }) or 500, -- ms between HudBridge.getSnapshot() polls -- job/gang/cash/etc. don't need per-frame freshness
+    bridgeInterval = configInteger
+            and configInteger(500, {
+                label = 'Bridge update interval',
+                description = 'Sets the minimum interval, in milliseconds, between framework bridge snapshots for job, gang, money, and related player data. These values do not need per-frame polling, so larger values reduce background work.',
+                min = 50,
+                max = 10000,
+                step = 50,
+                live = true,
+            })
+        or 500, -- ms between HudBridge.getSnapshot() polls -- job/gang/cash/etc. don't need per-frame freshness
 
     -- How often SETUP_HEALTH_ARMOUR is re-issued to the minimap scaleform to
     -- keep the engine's own health/armour cluster suppressed (this resource's
@@ -523,7 +571,6 @@ Config.poll = {
     -- unchanged flag was the single largest fixed cost in this resource, and
     -- the flag persists in the scaleform between calls, so re-asserting it a
     -- few times a second is enough.
-    --
     -- Set to 0 to restore the per-frame behaviour. Do that only if the stock
     -- cluster visibly flickers back in on your build -- that would mean the
     -- engine is re-asserting its own default every frame after all, and the
@@ -544,8 +591,8 @@ Config.stress = {
 
     speed = {
         enabled = true,
-        unit = 'kmh',   -- 'kmh' or 'mph'; threshold is compared in this unit
-        threshold = 180,  -- vehicle speed at or above which stress is gained
+        unit = 'kmh', -- 'kmh' or 'mph'; threshold is compared in this unit
+        threshold = 180, -- vehicle speed at or above which stress is gained
         driverOnly = true,
         interval = 10000, -- ms between speed checks
         gainMin = 1,
@@ -554,10 +601,10 @@ Config.stress = {
 
     shooting = {
         enabled = true,
-        chance = 50,      -- percent chance per shooting check to gain stress
+        chance = 50, -- percent chance per shooting check to gain stress
         gainMin = 1,
         gainMax = 3,
-        cooldown = 3000,  -- ms to wait after a shot that was checked
+        cooldown = 3000, -- ms to wait after a shot that was checked
         -- Weapon hashes that never cause stress, e.g. { [`WEAPON_STUNGUN`] = true }.
         whitelistedWeapons = {},
     },
@@ -567,4 +614,6 @@ Config.stress = {
 if Kora and Kora.config and Kora.config.object then
     Config.poll = Kora.config.object(Config.poll, { advanced = true })
 end
-if Kora and Kora.config and Kora.config.adopt then Config = Kora.config.adopt(Config) end
+if Kora and Kora.config and Kora.config.adopt then
+    Config = Kora.config.adopt(Config)
+end

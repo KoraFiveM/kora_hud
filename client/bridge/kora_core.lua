@@ -3,11 +3,9 @@
 -- + kora_sql work against a consumer that already existed in this repo: the HUD
 -- shows real job/gang/money/needs, driven by kora_core's DELTA replication rather
 -- than polling framework internals.
---
 -- Swapped in by setting Config.bridge.adapter = "kora_core" and listing this file
 -- (instead of stub.lua) in kora_hud/fxmanifest.lua's client_scripts. client/hud.lua
 -- never changes -- it only ever calls HudBridge.getSnapshot()/onChange.
---
 -- Reads go through kora_core's client mirror (exports.kora_core:getPlayerData), which
 -- is a plain local table lookup with zero per-read network cost. Changes are
 -- PUSHED via exports.kora_core:onPlayerDataChange, so the HUD updates the instant a
@@ -41,7 +39,6 @@ local dataHandlers = {}
 -- several of the roots this adapter subscribes to for ONE logical update (a
 -- resync touches money, job, gang and metadata). Coalesce every notification
 -- landing in the same frame into a single rebuild and a single push.
---
 -- The one-frame wait is load-bearing beyond the coalescing: CFX fires a state
 -- bag change handler BEFORE the new value is committed to the local store, and
 -- snapshotFrom reads CASH_STATE back out of it, so pushing synchronously from
@@ -49,7 +46,9 @@ local dataHandlers = {}
 local pushScheduled = false
 
 local function schedulePush()
-    if pushScheduled then return end
+    if pushScheduled then
+        return
+    end
     pushScheduled = true
 
     CreateThread(function()
@@ -57,7 +56,9 @@ local function schedulePush()
         pushScheduled = false
 
         local snapshot = HudBridge.getSnapshot()
-        for _, handler in ipairs(dataHandlers) do handler(snapshot) end
+        for _, handler in ipairs(dataHandlers) do
+            handler(snapshot)
+        end
     end)
 end
 
@@ -67,15 +68,23 @@ end
 -- server has restarted kora_lib with the status exports.  A missing export must
 -- not prevent the NUI-ready callback below in client/hud.lua from registering.
 local function activeStatus()
-    local ok, status = pcall(function() return Kora.status.getActive() end)
-    if ok and type(status) == 'table' then return status end
+    local ok, status = pcall(function()
+        return Kora.status.getActive()
+    end)
+    if ok and type(status) == 'table' then
+        return status
+    end
     return {}
 end
 
 local function notifyLoginChange(value)
-    if loggedIn == value then return end
+    if loggedIn == value then
+        return
+    end
     loggedIn = value
-    for _, handler in ipairs(loginHandlers) do handler(value) end
+    for _, handler in ipairs(loginHandlers) do
+        handler(value)
+    end
 end
 
 local RECONCILE_WAIT_FRAMES = 200
@@ -85,8 +94,12 @@ local RECONCILE_MAX_ROUNDS = 3
 -- this thread runs; an uncaught error would kill the thread and leave `loggedIn`
 -- stuck. Treat a failed call as "no data yet" -- the retry loop handles that.
 local function tryGetPlayerData()
-    local ok, data = pcall(function() return exports.kora_core:getPlayerData() end)
-    if ok then return data end
+    local ok, data = pcall(function()
+        return exports.kora_core:getPlayerData()
+    end)
+    if ok then
+        return data
+    end
     return nil
 end
 
@@ -106,7 +119,6 @@ local function reconcileLogin(value)
     -- a mirror that never populates can't leave this thread running forever --
     -- not Kora.loops.controlled, since this file must keep working even with Kora
     -- entirely absent (see the "missing optional kora_lib status export" test).
-    --
     -- A single 200-frame timeout used to be treated as permanent failure: if
     -- kora_core was ALSO restarting/still booting at that moment, `loggedIn`
     -- would stay false forever with nothing left to re-arm this thread (the
@@ -118,17 +130,19 @@ local function reconcileLogin(value)
         for round = 1, RECONCILE_MAX_ROUNDS do
             local attempts = 0
             local data = tryGetPlayerData()
-            while generation == loginGeneration and LocalPlayer.state[LOGIN_STATE] == true
+            while
+                generation == loginGeneration
+                and LocalPlayer.state[LOGIN_STATE] == true
                 and not inCinematicMode()
                 and data == nil
-                and attempts < RECONCILE_WAIT_FRAMES do
+                and attempts < RECONCILE_WAIT_FRAMES
+            do
                 Wait(0)
                 attempts = attempts + 1
                 data = tryGetPlayerData()
             end
 
-            if generation ~= loginGeneration or LocalPlayer.state[LOGIN_STATE] ~= true
-                or inCinematicMode() then
+            if generation ~= loginGeneration or LocalPlayer.state[LOGIN_STATE] ~= true or inCinematicMode() then
                 return
             end
 
@@ -138,7 +152,9 @@ local function reconcileLogin(value)
             end
 
             if round < RECONCILE_MAX_ROUNDS then
-                pcall(function() exports.kora_core:requestResync() end)
+                pcall(function()
+                    exports.kora_core:requestResync()
+                end)
             end
         end
     end)
@@ -154,13 +170,14 @@ end
 -- invisible to this adapter: `loggedIn` stays false for the whole session and
 -- the HUD never appears at all. kora_multichar/client/client.lua defers its own
 -- `kora_core:loggedIn` handler for exactly this reason.
---
 -- Waiting on the server id itself as well as the session flag: Kora.cache
 -- re-reads the native on kora_lib's shared tick (Config.cache.tickInterval), so
 -- it can still be reporting the pre-session -1 for one tick after
 -- NetworkIsSessionStarted() flips.
 CreateThread(function()
-    while not NetworkIsSessionStarted() do Wait(0) end
+    while not NetworkIsSessionStarted() do
+        Wait(0)
+    end
 
     local serverId = Kora.cache.serverId()
     while type(serverId) ~= 'number' or serverId <= 0 do
@@ -211,7 +228,9 @@ CreateThread(function()
     end)
 
     AddStateBagChangeHandler(CASH_STATE, localPlayerBag, function(_, _, value)
-        if type(value) ~= 'number' then return end
+        if type(value) ~= 'number' then
+            return
+        end
         schedulePush()
     end)
 
